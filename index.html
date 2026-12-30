@@ -1,0 +1,3571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fractal Lab — Chaos Game with Arbitrary Corner &amp; Sequence Rules</title>
+  <style>
+    :root {
+      --background: #0b0e14;
+      --content: #090b10;
+      --card: #121722;
+      --sidebar: #0e131c;
+      --border: #252e3f;
+      --card-border: #1d2534;
+      --foreground: #eef2f8;
+      --muted-foreground: #8f9bb0;
+      --code-foreground: #7dd3fc;
+      --primary: #38bdf8;
+      --primary-foreground: #07131f;
+      --secondary: #1b2232;
+      --secondary-foreground: #e2e8f0;
+      --link: #60a5fa;
+      --warning: #f59e0b;
+      --error: #f87171;
+      --hud-bg: rgba(18, 23, 34, 0.88);
+    }
+
+    html.light {
+      --background: #f4f6fa;
+      --content: #ffffff;
+      --card: #ffffff;
+      --sidebar: #ebeff6;
+      --border: #d5deeb;
+      --card-border: #e3e9f2;
+      --foreground: #111827;
+      --muted-foreground: #5b677a;
+      --code-foreground: #0369a1;
+      --primary: #0284c7;
+      --primary-foreground: #ffffff;
+      --secondary: #e7edf6;
+      --secondary-foreground: #1e293b;
+      --link: #0284c7;
+      --warning: #d97706;
+      --error: #dc2626;
+      --hud-bg: rgba(255, 255, 255, 0.9);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background-color: var(--background);
+      color: var(--foreground);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    input[type="range"] {
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    input[type="checkbox"] {
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      color: var(--code-foreground);
+    }
+
+    .hidden { display: none !important; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .muted { color: var(--muted-foreground); }
+    .text-xs { font-size: 12px; }
+    .bold { font-weight: 600; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .min-w-0 { min-width: 0; }
+    .shrink-0 { flex-shrink: 0; }
+    .flex-1 { flex: 1 1 0%; }
+    .w-full { width: 100%; }
+
+    .app-wrap {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 12px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Header */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 650;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      margin: 1px 0 0;
+      font-size: 12px;
+      color: var(--muted-foreground);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Main 2-column grid */
+    .studio-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (min-width: 1024px) {
+      .studio-grid {
+        grid-template-columns: minmax(0, 7fr) minmax(360px, 5fr);
+      }
+    }
+
+    .stage-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    /* Deadlock warning */
+    .deadlock-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--warning);
+      background-color: var(--card);
+      font-size: 12px;
+    }
+    .deadlock-label {
+      font-weight: 600;
+      color: var(--warning);
+      margin-right: 4px;
+    }
+
+    /* Canvas Stage */
+    .canvas-shell {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 75vh;
+      max-width: 75vh;
+      margin: 0 auto;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background-color: var(--content);
+      touch-action: none;
+      user-select: none;
+    }
+
+    .canvas-shell canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .canvas-overlay-tl {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .canvas-overlay-br {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .canvas-overlay-bl {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      pointer-events: none;
+      display: none;
+    }
+    @media (min-width: 640px) {
+      .canvas-overlay-bl { display: block; }
+    }
+
+    .hud-pill {
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background-color: var(--hud-bg);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(6px);
+    }
+
+    .zoom-btn {
+      height: 28px;
+      min-width: 28px;
+      padding: 0 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background-color: var(--hud-bg);
+      color: var(--foreground);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+    .zoom-btn:hover { background-color: var(--secondary); }
+
+    /* Cards & Controls */
+    .card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .playback-card {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .row-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .row-between {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .gap-1 { gap: 4px; }
+    .gap-15 { gap: 6px; }
+    .gap-2 { gap: 8px; }
+    .gap-3 { gap: 12px; }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .stack-sm {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .stack-lg {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .divider {
+      border-top: 1px solid var(--card-border);
+      padding-top: 10px;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted-foreground);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background-color: var(--card);
+      color: var(--foreground);
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
+    }
+    .btn:hover { background-color: var(--secondary); }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+    .btn-primary:hover { background-color: var(--primary); opacity: 0.9; }
+
+    .btn-secondary {
+      background-color: var(--secondary);
+      color: var(--secondary-foreground);
+    }
+
+    .btn-sm {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+
+    .btn-xs {
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+
+    .btn-link {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--link);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-link:hover { text-decoration: underline; }
+
+    .btn-del {
+      background: none;
+      border: none;
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: var(--muted-foreground);
+      font-size: 12px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .btn-del:hover { color: var(--error); background-color: var(--secondary); }
+
+    .chip-btn {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      background-color: var(--background);
+      color: var(--foreground);
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+    .chip-btn:hover { border-color: var(--primary); }
+    .chip-btn[data-selected="true"] {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    .chip-card {
+      padding: 8px 10px;
+      border-radius: 8px;
+      text-align: left;
+      border: 1px solid var(--border);
+      background-color: var(--background);
+      color: var(--foreground);
+      cursor: pointer;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+    .chip-card:hover { border-color: var(--primary); }
+    .chip-card[data-selected="true"] {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+
+    /* Form fields */
+    .field-select {
+      font-size: 12px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background-color: var(--card);
+      color: var(--foreground);
+      max-width: 100%;
+    }
+    .field-select:focus, .field-input:focus, .field-num:focus, .field-textarea:focus {
+      outline: 1px solid var(--primary);
+      border-color: var(--primary);
+    }
+
+    .field-num {
+      width: 58px;
+      font-size: 12px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background-color: var(--card);
+      color: var(--foreground);
+      text-align: center;
+    }
+
+    .field-input, .field-textarea {
+      width: 100%;
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background-color: var(--card);
+      color: var(--foreground);
+    }
+    .field-textarea { resize: vertical; }
+
+    /* Sequence Tape */
+    .tape-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .tape-chip-latest {
+      box-shadow: 0 0 0 2px var(--foreground);
+    }
+    .next-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .next-dot-blocked {
+      border: 1px solid var(--border);
+      color: var(--muted-foreground);
+      text-decoration: line-through;
+      opacity: 0.5;
+    }
+
+    /* Right Panel & Tabs */
+    .panel-col {
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .tab-strip {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px;
+      background-color: var(--sidebar);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .tab-btn {
+      flex: 1 1 0%;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted-foreground);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+    .tab-btn:hover { color: var(--foreground); }
+    .tab-btn[data-active="true"] {
+      background-color: var(--card);
+      color: var(--foreground);
+      border-color: var(--border);
+      font-weight: 600;
+    }
+
+    .tab-count {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background-color: var(--secondary);
+      color: var(--secondary-foreground);
+      font-size: 12px;
+    }
+
+    .panel-body {
+      padding: 14px;
+    }
+    @media (min-width: 1024px) {
+      .panel-body {
+        max-height: 78vh;
+        overflow-y: auto;
+      }
+    }
+
+    .panel-body::-webkit-scrollbar { width: 6px; height: 6px; }
+    .panel-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+
+    /* Grids inside panels */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    @media (min-width: 520px) {
+      .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .presets-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    @media (min-width: 480px) {
+      .presets-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .add-rule-btn {
+      text-align: left;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: var(--background);
+      cursor: pointer;
+      transition: border-color 0.12s ease;
+      min-width: 0;
+    }
+    .add-rule-btn:hover { border-color: var(--primary); }
+
+    /* Rule cards */
+    .rule-card {
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background-color: var(--background);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .rule-card-error { border-color: var(--error); }
+    .rule-card-disabled { opacity: 0.58; }
+
+    .rule-err {
+      color: var(--error);
+      font-size: 12px;
+    }
+
+    .empty-box {
+      border: 1px dashed var(--border);
+      border-radius: 9px;
+      padding: 18px 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Transition matrix */
+    .matrix-scroll { overflow-x: auto; padding-bottom: 4px; }
+    .matrix-grid {
+      display: inline-grid;
+      gap: 4px;
+    }
+    .matrix-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted-foreground);
+    }
+    .matrix-cell {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      transition: transform 0.08s ease;
+    }
+    .matrix-cell:hover { transform: scale(1.06); }
+
+    /* Corner rows */
+    .corner-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: var(--background);
+      font-size: 12px;
+    }
+    .corner-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* Preset cards */
+    .preset-card {
+      text-align: left;
+      padding: 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background-color: var(--background);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+    .preset-card:hover { border-color: var(--primary); }
+    .preset-card[data-active="true"] {
+      border-color: var(--primary);
+      background-color: var(--secondary);
+    }
+
+    .cond-kw {
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .speed-slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 160px;
+      max-width: 300px;
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-badge">FL</div>
+        <div class="min-w-0">
+          <h1 class="brand-title truncate">Fractal Lab</h1>
+          <p class="brand-sub truncate">Chaos Game with composable corner &amp; sequence rules</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <label class="sr-only" for="quick-preset">Preset</label>
+        <select id="quick-preset" class="field-select" style="max-width: 230px;"></select>
+
+        <button id="btn-play" type="button" class="btn btn-primary">Pause</button>
+        <button id="btn-step" type="button" title="Advance one single jump to inspect rules" class="btn btn-secondary">Step +1</button>
+        <button id="btn-reset" type="button" title="Clear points and restart" class="btn">Clear</button>
+        <button id="btn-share" type="button" title="Copy a link to this exact geometry and rule set" class="btn">Share Link</button>
+        <button id="btn-export" type="button" title="Download fractal as PNG" class="btn">Save PNG</button>
+        <button id="btn-theme" type="button" title="Toggle Dark / Light theme" class="btn">Light</button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Studio Grid -->
+    <div class="studio-grid">
+      <!-- Left: Canvas Stage + Speed + Live Sequence Tape -->
+      <section class="stage-col">
+        <!-- Deadlock Warning Banner -->
+        <div id="deadlock-banner" class="deadlock-banner hidden">
+          <div class="min-w-0">
+            <span class="deadlock-label">Rule deadlock:</span>
+            <span id="deadlock-msg"></span>
+          </div>
+          <button id="btn-reseed" type="button" class="btn btn-secondary btn-sm shrink-0">Reset History</button>
+        </div>
+
+        <!-- Canvas Container -->
+        <div class="canvas-shell" id="canvas-shell">
+          <canvas id="fractal-canvas"></canvas>
+
+          <div class="canvas-overlay-tl">
+            <span id="badge-points" class="hud-pill mono">0 pts</span>
+            <span id="badge-branching" class="hud-pill mono muted">avg —</span>
+          </div>
+
+          <div class="canvas-overlay-br">
+            <button id="btn-zoom-out" type="button" title="Zoom out" class="zoom-btn">−</button>
+            <button id="btn-zoom-reset" type="button" title="Reset zoom &amp; pan" class="zoom-btn mono">100%</button>
+            <button id="btn-zoom-in" type="button" title="Zoom in" class="zoom-btn">+</button>
+          </div>
+
+          <div class="canvas-overlay-bl">
+            <span class="hud-pill muted">Drag corners to reshape · Wheel zoom · Drag bg to pan</span>
+          </div>
+        </div>
+
+        <!-- Speed & Sequence Tape -->
+        <div class="card playback-card">
+          <div class="row-between">
+            <div class="row gap-15">
+              <span class="text-xs muted bold">Speed:</span>
+              <button type="button" data-speed-mode="watch" class="speed-pill chip-btn">Watch</button>
+              <button type="button" data-speed-mode="grow" class="speed-pill chip-btn">Grow</button>
+              <button type="button" data-speed-mode="turbo" class="speed-pill chip-btn">Turbo</button>
+            </div>
+            <div class="speed-slider-wrap">
+              <input id="speed-slider" type="range" min="0" max="100" value="88" class="w-full" />
+              <span id="speed-readout" class="text-xs mono muted shrink-0" style="width: 68px; text-align: right;">180k/s</span>
+            </div>
+          </div>
+
+          <div class="divider row-between text-xs">
+            <div class="row-wrap gap-15 min-w-0">
+              <span class="muted bold shrink-0">Recent picks:</span>
+              <div id="sequence-tape" class="row-wrap gap-1"></div>
+            </div>
+            <div class="row-wrap gap-15">
+              <span class="muted bold shrink-0">Next allowed:</span>
+              <div id="next-allowed-tape" class="row-wrap gap-1"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Tabbed Studio Controls -->
+      <aside class="card panel-col">
+        <div class="tab-strip">
+          <button type="button" data-tab="rules" data-active="true" class="tab-btn">
+            Rules <span id="tab-rules-count" class="tab-count mono">1</span>
+          </button>
+          <button type="button" data-tab="corners" data-active="false" class="tab-btn">Corners</button>
+          <button type="button" data-tab="style" data-active="false" class="tab-btn">Style</button>
+          <button type="button" data-tab="presets" data-active="false" class="tab-btn">Presets</button>
+        </div>
+
+        <div class="panel-body">
+          <!-- ==================== TAB 1: RULES ==================== -->
+          <div id="panel-rules" class="stack-lg">
+            <div class="stack-sm">
+              <div class="row-between">
+                <span class="section-label">Add a Rule</span>
+                <div class="row gap-15">
+                  <select id="rule-combine-mode" class="field-select">
+                    <option value="AND">All rules must pass (AND)</option>
+                    <option value="OR">Any rule allows (OR)</option>
+                  </select>
+                  <button id="btn-clear-rules" type="button" class="btn btn-xs muted">Clear</button>
+                </div>
+              </div>
+
+              <div class="grid-3">
+                <button type="button" data-add-rule="window" class="add-rule-btn">
+                  <div class="text-xs bold">+ Window Count</div>
+                  <div class="text-xs muted truncate">No K in W picks</div>
+                </button>
+                <button type="button" data-add-rule="offset" class="add-rule-btn">
+                  <div class="text-xs bold">+ Relative Offset</div>
+                  <div class="text-xs muted truncate">CW / CCW / opp</div>
+                </button>
+                <button type="button" data-add-rule="conditional" class="add-rule-btn">
+                  <div class="text-xs bold">+ If → Then</div>
+                  <div class="text-xs muted truncate">Multi-step rule</div>
+                </button>
+                <button type="button" data-add-rule="pattern" class="add-rule-btn">
+                  <div class="text-xs bold">+ Pattern Ban</div>
+                  <div class="text-xs muted truncate">ABA, A*A, 0±1</div>
+                </button>
+                <button type="button" data-add-rule="matrix" class="add-rule-btn">
+                  <div class="text-xs bold">+ Transition Grid</div>
+                  <div class="text-xs muted truncate">Corner i → j map</div>
+                </button>
+                <button type="button" data-add-rule="custom" class="add-rule-btn">
+                  <div class="text-xs bold">+ Custom JS</div>
+                  <div class="text-xs muted truncate">Any expression</div>
+                </button>
+              </div>
+            </div>
+
+            <div id="rules-list" class="stack"></div>
+
+            <div id="rules-empty" class="empty-box hidden">
+              <div class="text-xs bold">Unrestricted Chaos Game</div>
+              <div class="text-xs muted">Every corner is eligible on every jump. Click any rule block above to add restrictions.</div>
+            </div>
+          </div>
+
+          <!-- ==================== TAB 2: CORNERS & JUMP ==================== -->
+          <div id="panel-corners" class="hidden stack-lg">
+            <div class="stack">
+              <div class="row-between">
+                <span class="section-label">Polygon &amp; Anchors</span>
+                <button id="btn-reset-poly" type="button" class="btn-link">Reset regular shape</button>
+              </div>
+
+              <div class="stack-sm">
+                <div class="row-between text-xs">
+                  <span class="muted">Base corners (N)</span>
+                  <div class="row gap-1">
+                    <button type="button" data-set-n="3" class="n-quick chip-btn">3</button>
+                    <button type="button" data-set-n="4" class="n-quick chip-btn">4</button>
+                    <button type="button" data-set-n="5" class="n-quick chip-btn">5</button>
+                    <button type="button" data-set-n="6" class="n-quick chip-btn">6</button>
+                    <button type="button" data-set-n="8" class="n-quick chip-btn">8</button>
+                  </div>
+                </div>
+                <div class="row">
+                  <input id="input-n" type="range" min="3" max="12" value="4" class="flex-1" />
+                  <span id="readout-n" class="text-xs mono" style="width: 28px; text-align: right;">4</span>
+                </div>
+              </div>
+
+              <div class="stack-sm">
+                <div class="row-between text-xs">
+                  <span class="muted">Orientation</span>
+                  <span id="readout-rot" class="mono">-135°</span>
+                </div>
+                <input id="input-rot" type="range" min="-180" max="180" step="1" value="-135" class="w-full" />
+              </div>
+
+              <div class="row-wrap gap-3">
+                <label class="check-label">
+                  <input id="chk-center" type="checkbox" />
+                  <span>Include center</span>
+                </label>
+                <label class="check-label">
+                  <input id="chk-midpoints" type="checkbox" />
+                  <span>Include edge midpoints</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="divider stack">
+              <span class="section-label">Jump Dynamics</span>
+
+              <div class="stack-sm">
+                <div class="row-between text-xs">
+                  <span class="muted">Jump fraction (r)</span>
+                  <input id="input-r-num" type="number" min="0.05" max="1.5" step="0.005" value="0.500" class="field-num mono" style="width: 76px; text-align: right;" />
+                </div>
+                <input id="input-r" type="range" min="0.05" max="1.20" step="0.002" value="0.5" class="w-full" />
+                <div class="row-wrap gap-1">
+                  <button type="button" data-set-r="0.5" class="chip-btn">1/2</button>
+                  <button type="button" data-set-r="0.66667" class="chip-btn">2/3</button>
+                  <button type="button" data-set-r="0.61803" class="chip-btn">1/φ</button>
+                  <button type="button" data-set-r="0.38197" class="chip-btn">1/φ²</button>
+                  <button type="button" id="btn-optimal-r" class="chip-btn" style="border-color: var(--primary); color: var(--primary);">Optimal N-flake</button>
+                </div>
+              </div>
+
+              <div class="stack-sm">
+                <div class="row-between text-xs">
+                  <span class="muted">Step rotation twist</span>
+                  <div class="row gap-2">
+                    <span id="readout-twist" class="mono">0°</span>
+                    <button type="button" id="btn-twist-zero" class="btn-link">0°</button>
+                  </div>
+                </div>
+                <input id="input-twist" type="range" min="-90" max="90" step="1" value="0" class="w-full" />
+              </div>
+            </div>
+
+            <div class="divider stack-sm">
+              <div class="row-between">
+                <span class="section-label">Per-Corner Controls</span>
+                <div class="row gap-2">
+                  <button id="btn-add-corner" type="button" class="chip-btn">+ Add</button>
+                  <button id="btn-reset-weights" type="button" class="btn-link">Reset weights</button>
+                </div>
+              </div>
+              <p class="text-xs muted" style="margin: 0;">Drag corners directly on the canvas, adjust probability weights (0 = disabled), or set a per-corner jump ratio.</p>
+              <div id="corners-list" class="stack-sm"></div>
+            </div>
+          </div>
+
+          <!-- ==================== TAB 3: STYLE ==================== -->
+          <div id="panel-style" class="hidden stack-lg">
+            <div class="stack-sm">
+              <span class="section-label">Coloring Mode</span>
+              <div class="grid-2">
+                <button type="button" data-color-mode="blend" class="color-mode-btn chip-card">
+                  <div class="text-xs bold">Corner Blend</div>
+                  <div class="text-xs" style="opacity: 0.78;">Smooth IFS palette</div>
+                </button>
+                <button type="button" data-color-mode="last" class="color-mode-btn chip-card">
+                  <div class="text-xs bold">Last Corner</div>
+                  <div class="text-xs" style="opacity: 0.78;">Crisp vertex regions</div>
+                </button>
+                <button type="button" data-color-mode="density" class="color-mode-btn chip-card">
+                  <div class="text-xs bold">Density Map</div>
+                  <div class="text-xs" style="opacity: 0.78;">Log heatmap</div>
+                </button>
+                <button type="button" data-color-mode="offset" class="color-mode-btn chip-card">
+                  <div class="text-xs bold">Jump Offset</div>
+                  <div class="text-xs" style="opacity: 0.78;">By step delta</div>
+                </button>
+              </div>
+            </div>
+
+            <div id="heatmap-palette-wrap" class="hidden stack-sm">
+              <span class="text-xs muted">Density Palette</span>
+              <div class="row-wrap gap-15">
+                <button type="button" data-heatmap="plasma" class="heatmap-btn chip-btn">Plasma</button>
+                <button type="button" data-heatmap="aurora" class="heatmap-btn chip-btn">Aurora</button>
+                <button type="button" data-heatmap="ember" class="heatmap-btn chip-btn">Ember</button>
+                <button type="button" data-heatmap="mono" class="heatmap-btn chip-btn">Mono Ink</button>
+              </div>
+            </div>
+
+            <div class="stack-sm">
+              <div class="row-between text-xs">
+                <span class="muted">Exposure / Gamma</span>
+                <span id="readout-exposure" class="mono">1.20</span>
+              </div>
+              <input id="input-exposure" type="range" min="0.4" max="3.0" step="0.05" value="1.2" class="w-full" />
+            </div>
+
+            <div class="stack-sm">
+              <span class="text-xs muted">Point Budget Cap</span>
+              <div class="row-wrap gap-15">
+                <button type="button" data-cap="250000" class="cap-btn chip-btn">250k</button>
+                <button type="button" data-cap="1500000" class="cap-btn chip-btn">1.5M</button>
+                <button type="button" data-cap="5000000" class="cap-btn chip-btn">5M</button>
+                <button type="button" data-cap="0" class="cap-btn chip-btn">Unlimited</button>
+              </div>
+            </div>
+
+            <div class="divider stack-sm">
+              <span class="section-label">Overlays</span>
+              <label class="check-label">
+                <input id="chk-show-poly" type="checkbox" checked />
+                <span>Show polygon &amp; draggable corner handles</span>
+              </label>
+              <label class="check-label">
+                <input id="chk-show-labels" type="checkbox" checked />
+                <span>Show corner index labels (0, 1, 2, …)</span>
+              </label>
+              <label class="check-label">
+                <input id="chk-show-trail" type="checkbox" checked />
+                <span>Show jump ray &amp; blocked-corner rings in Watch/Step mode</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- ==================== TAB 4: PRESETS ==================== -->
+          <div id="panel-presets" class="hidden stack">
+            <p class="text-xs muted" style="margin: 0;">Click any preset to load its geometry and rules, then customize or stack more rules in the Rules tab.</p>
+            <div id="presets-grid" class="presets-grid"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    // =========================================================================
+    // 1. CONSTANTS, COLOR PALETTES & MATH HELPERS
+    // =========================================================================
+    const BUFFER_SIZE = 900;
+    const MAX_HIST = 32;
+
+    const CORNER_COLORS_DARK = [
+      [56, 189, 248],  // Sky
+      [244, 114, 182], // Pink
+      [52, 211, 153],  // Emerald
+      [251, 191, 36],  // Amber
+      [167, 139, 250], // Violet
+      [251, 113, 133], // Rose
+      [34, 211, 238],  // Cyan
+      [163, 230, 53],  // Lime
+      [251, 146, 60],  // Orange
+      [192, 132, 252], // Purple
+      [45, 212, 191],  // Teal
+      [248, 113, 113], // Red
+      [129, 140, 248], // Indigo
+      [250, 204, 21],  // Yellow
+      [96, 165, 250],  // Blue
+      [232, 121, 249], // Fuchsia
+    ];
+
+    const CORNER_COLORS_LIGHT = [
+      [2, 132, 199],   // Sky 600
+      [219, 39, 119],  // Pink 600
+      [5, 150, 105],   // Emerald 600
+      [217, 119, 6],   // Amber 600
+      [124, 58, 237],  // Violet 600
+      [225, 29, 72],   // Rose 600
+      [8, 145, 178],   // Cyan 600
+      [77, 124, 15],   // Lime 700
+      [234, 88, 12],   // Orange 600
+      [147, 51, 234],  // Purple 600
+      [13, 148, 136],  // Teal 600
+      [220, 38, 38],   // Red 600
+      [79, 70, 229],   // Indigo 600
+      [161, 98, 7],    // Yellow 700
+      [37, 99, 235],   // Blue 600
+      [192, 38, 211],  // Fuchsia 600
+    ];
+
+    function mod(a, n) {
+      return ((a % n) + n) % n;
+    }
+
+    function circDist(a, b, n) {
+      if (a === undefined || b === undefined || n <= 0) return -1;
+      const d = mod(a - b, n);
+      return Math.min(d, n - d);
+    }
+
+    function directedOffset(a, b, n) {
+      if (a === undefined || b === undefined || n <= 0) return -1;
+      return mod(a - b, n);
+    }
+
+    function signedOffsetsForN(n) {
+      const list = [0];
+      const half = Math.floor(n / 2);
+      for (let k = 1; k <= half; k++) {
+        if (n % 2 === 0 && k === half) {
+          list.push(k);
+        } else {
+          list.push(k);
+          list.push(-k);
+        }
+      }
+      return list;
+    }
+
+    function nEvenOpp(s, n) {
+      return n % 2 === 0 && Math.abs(s) === n / 2;
+    }
+
+    function offsetAppliesToN(s, n) {
+      return Math.abs(s) <= Math.floor(n / 2);
+    }
+
+    function formatSignedOffset(s, n) {
+      if (s === 0) return '0 (same)';
+      if (n % 2 === 0 && Math.abs(s) === n / 2) return `${n / 2} (opp)`;
+      return s > 0 ? `+${s} CW` : `${s} CCW`;
+    }
+
+    function optimalFlakeRatio(n) {
+      let sum = 0;
+      const limit = Math.floor(n / 4);
+      for (let k = 1; k <= limit; k++) {
+        sum += Math.cos((2 * Math.PI * k) / n);
+      }
+      const scale = 1 / (2 * (1 + sum));
+      return 1 - scale;
+    }
+
+    function parseRgbString(str) {
+      if (!str) return null;
+      const m = str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      if (m) return [+m[1], +m[2], +m[3]];
+      const hex = str.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+      if (hex) {
+        let h = hex[1];
+        if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+        return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+      }
+      return null;
+    }
+
+    function getThemeInfo() {
+      const root = document.documentElement;
+      const cs = getComputedStyle(root);
+      const isLight = root.classList.contains('light');
+      const bgRgb = parseRgbString(cs.getPropertyValue('--content').trim()) || (isLight ? [255, 255, 255] : [9, 11, 16]);
+      const fgRgb = parseRgbString(cs.getPropertyValue('--foreground').trim()) || (isLight ? [17, 24, 39] : [238, 242, 248]);
+      const mutedRgb = parseRgbString(cs.getPropertyValue('--muted-foreground').trim()) || (isLight ? [91, 103, 122] : [143, 155, 176]);
+      const errorRgb = parseRgbString(cs.getPropertyValue('--error').trim()) || [239, 68, 68];
+      return { isLight, bgRgb, fgRgb, mutedRgb, errorRgb };
+    }
+
+    function cornerRgb(index, isLight) {
+      const pal = isLight ? CORNER_COLORS_LIGHT : CORNER_COLORS_DARK;
+      return pal[index % pal.length];
+    }
+
+    function rgbCss(rgb, alpha = 1) {
+      return alpha === 1 ? `rgb(${rgb[0]},${rgb[1]},${rgb[2]})` : `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${alpha})`;
+    }
+
+    function heatmapRgb(t, scheme, isLight) {
+      t = Math.max(0, Math.min(1, t));
+      if (scheme === 'mono') {
+        if (isLight) {
+          const v = Math.round(240 - t * 225);
+          return [v, v, Math.min(255, v + 12)];
+        }
+        const v = Math.round(25 + t * 230);
+        return [Math.max(0, v - 10), v, Math.min(255, v + 10)];
+      }
+      const stopsMap = {
+        plasma: isLight
+          ? [[238, 224, 255], [148, 42, 186], [220, 56, 102], [234, 130, 18], [120, 32, 10]]
+          : [[24, 12, 68], [116, 22, 168], [212, 56, 118], [250, 152, 48], [253, 244, 168]],
+        aurora: isLight
+          ? [[215, 245, 242], [14, 148, 136], [29, 78, 216], [109, 40, 217], [30, 27, 75]]
+          : [[10, 32, 58], [14, 165, 164], [56, 189, 248], [167, 139, 250], [236, 254, 255]],
+        ember: isLight
+          ? [[254, 232, 200], [234, 88, 12], [185, 28, 28], [127, 29, 29], [45, 12, 12]]
+          : [[48, 10, 16], [180, 28, 36], [242, 104, 24], [252, 202, 70], [255, 252, 230]],
+      };
+      const stops = stopsMap[scheme] || stopsMap.plasma;
+      const pos = t * (stops.length - 1);
+      const i = Math.min(stops.length - 2, Math.floor(pos));
+      const f = pos - i;
+      const a = stops[i], b = stops[i + 1];
+      return [
+        Math.round(a[0] + (b[0] - a[0]) * f),
+        Math.round(a[1] + (b[1] - a[1]) * f),
+        Math.round(a[2] + (b[2] - a[2]) * f),
+      ];
+    }
+
+    // =========================================================================
+    // 2. RULE COMPILER ENGINE
+    // =========================================================================
+    let nextRuleId = 1;
+
+    function createRule(type, overrides = {}) {
+      const id = nextRuleId++;
+      if (type === 'window') {
+        return Object.assign({
+          id, type: 'window', enabled: true,
+          forbidAtLeast: 2,
+          windowSize: 3,
+        }, overrides);
+      }
+      if (type === 'offset') {
+        return Object.assign({
+          id, type: 'offset', enabled: true,
+          lag: 1,
+          mode: 'forbid',
+          offsets: [1],
+        }, overrides);
+      }
+      if (type === 'conditional') {
+        return Object.assign({
+          id, type: 'conditional', enabled: true,
+          condType: 'prev2_same',
+          condOffset: 1,
+          condRun: 2,
+          condCorner: 0,
+          actionMode: 'forbid',
+          actionTarget: 'offset_h0',
+          offsets: [1, -1],
+          corners: [0],
+        }, overrides);
+      }
+      if (type === 'pattern') {
+        return Object.assign({
+          id, type: 'pattern', enabled: true,
+          patternMode: 'abstract',
+          patternsText: 'ABA',
+          distinctVars: true,
+          actionMode: 'forbid',
+        }, overrides);
+      }
+      if (type === 'matrix') {
+        return Object.assign({
+          id, type: 'matrix', enabled: true,
+          blocked: {},
+        }, overrides);
+      }
+      if (type === 'custom') {
+        return Object.assign({
+          id, type: 'custom', enabled: true,
+          code: 'count(c, 2) === 0',
+        }, overrides);
+      }
+      throw new Error('Unknown rule type: ' + type);
+    }
+
+    function describeRule(rule, N) {
+      if (rule.type === 'window') {
+        const k = rule.forbidAtLeast;
+        const w = rule.windowSize;
+        if (k === 2 && w === 2) return "Can't pick same corner twice in a row";
+        if (k === w) return `Can't pick same corner ${k} times in a row`;
+        return `Can't pick same corner ${k} out of ${w} times`;
+      }
+      if (rule.type === 'offset') {
+        const verb = rule.mode === 'forbid' ? "Can't pick" : 'Must pick';
+        const lagStr = rule.lag === 1 ? 'just picked' : `${rule.lag} picks ago`;
+        const activeOffs = rule.offsets.filter(s => offsetAppliesToN(s, N));
+        if (!activeOffs.length) return `${rule.mode === 'forbid' ? 'Forbid' : 'Require'} none (from ${lagStr})`;
+        if (activeOffs.length === 1) {
+          const s = activeOffs[0];
+          if (s === 0) return `${verb} same corner as ${lagStr}`;
+          if (nEvenOpp(s, N)) return `${verb} opposite corner from ${lagStr}`;
+          const dirWord = s > 0 ? 'clockwise' : 'counter-clockwise';
+          const mag = Math.abs(s);
+          return `${verb} ${mag === 1 ? '' : mag + ' '}${dirWord} (${formatSignedOffset(s, N)}) of ${lagStr}`;
+        }
+        const offs = activeOffs.map(s => formatSignedOffset(s, N)).join(', ');
+        return `${verb} [${offs}] from ${lagStr}`;
+      }
+      if (rule.type === 'conditional') {
+        const condMap = {
+          prev2_same: 'last 2 same',
+          prev2_adj: 'last 2 adjacent',
+          prev2_opp: 'last 2 opposite',
+          prev2_diff: 'last 2 different',
+          last_delta: `last step was ${formatSignedOffset(rule.condOffset, N)}`,
+          run_ge: `same corner ≥${rule.condRun}× in a row`,
+          last_corner: `last corner was #${rule.condCorner}`,
+        };
+        const verb = rule.actionMode === 'forbid' ? 'forbid' : 'require';
+        let target = '';
+        if (rule.actionTarget === 'corners') {
+          target = `corner(s) [${(rule.corners || []).join(', ')}]`;
+        } else {
+          const ref = rule.actionTarget === 'offset_h1' ? '2 ago' : 'last';
+          const activeOffs = (rule.offsets || []).filter(s => offsetAppliesToN(s, N));
+          target = `offset [${activeOffs.map(s => formatSignedOffset(s, N)).join(', ')}] from ${ref}`;
+        }
+        return `If ${condMap[rule.condType] || rule.condType} → ${verb} ${target}`;
+      }
+      if (rule.type === 'pattern') {
+        const modeLabel = rule.patternMode === 'abstract' ? 'pattern' : rule.patternMode === 'delta' ? 'step-delta' : 'literal';
+        const verb = rule.actionMode === 'forbid' ? 'Ban' : 'Require';
+        return `${verb} ${modeLabel}: ${rule.patternsText || '(empty)'}`;
+      }
+      if (rule.type === 'matrix') {
+        const blockedCnt = Object.keys(rule.blocked).filter(k => {
+          const [a, b] = k.split(',').map(Number);
+          return rule.blocked[k] && a < N && b < N;
+        }).length;
+        return `Transition matrix (${blockedCnt} blocked edge${blockedCnt === 1 ? '' : 's'})`;
+      }
+      if (rule.type === 'custom') {
+        return `JS: ${rule.code}`;
+      }
+      return 'Rule';
+    }
+
+    function parseDeltaToken(tok) {
+      const s = tok.trim().toLowerCase();
+      if (!s) return null;
+      if (s === '*' || s === '?') return { kind: 'any' };
+      if (s === '!0' || s === '!=0') return { kind: 'nonzero' };
+      if (s === 'opp') return { kind: 'opp' };
+      const pm = s.match(/^(?:±|\+-|-\+)(\d+)$/);
+      if (pm) return { kind: 'abs', val: parseInt(pm[1], 10) };
+      const num = s.match(/^([+-]?\d+)$/);
+      if (num) return { kind: 'signed', val: parseInt(num[1], 10) };
+      return { kind: 'invalid', raw: tok };
+    }
+
+    function matchDeltaToken(tok, from, to, N) {
+      const dir = mod(to - from, N);
+      if (tok.kind === 'any') return true;
+      if (tok.kind === 'nonzero') return dir !== 0;
+      if (tok.kind === 'opp') return Math.min(dir, N - dir) === Math.floor(N / 2);
+      if (tok.kind === 'abs') return Math.min(dir, N - dir) === tok.val;
+      if (tok.kind === 'signed') return dir === mod(tok.val, N);
+      return false;
+    }
+
+    function compileSingleRule(rule, N) {
+      if (!rule.enabled) return { fn: null, error: null };
+
+      if (rule.type === 'window') {
+        const K = Math.max(2, Math.floor(rule.forbidAtLeast || 2));
+        const W = Math.max(K, Math.floor(rule.windowSize || K));
+        const maxInPrev = K - 2;
+        const look = W - 1;
+        return {
+          error: null,
+          fn: (c, h) => {
+            let cnt = 0;
+            const lim = Math.min(h.length, look);
+            for (let i = 0; i < lim; i++) {
+              if (h[i] === c) {
+                cnt++;
+                if (cnt > maxInPrev) return false;
+              }
+            }
+            return true;
+          },
+        };
+      }
+
+      if (rule.type === 'offset') {
+        const lag = Math.max(1, Math.floor(rule.lag || 1));
+        const isForbid = rule.mode !== 'require';
+        const allowedSet = new Uint8Array(N);
+        for (const s of rule.offsets) {
+          if (offsetAppliesToN(s, N)) allowedSet[mod(s, N)] = 1;
+        }
+        return {
+          error: null,
+          fn: (c, h) => {
+            if (h.length < lag) return true;
+            const d = mod(c - h[lag - 1], N);
+            const matched = allowedSet[d] === 1;
+            return isForbid ? !matched : matched;
+          },
+        };
+      }
+
+      if (rule.type === 'conditional') {
+        const condType = rule.condType;
+        const condOffsetMod = mod(rule.condOffset || 0, N);
+        const condRun = Math.max(1, Math.floor(rule.condRun || 2));
+        const condCorner = rule.condCorner || 0;
+        const isForbid = rule.actionMode !== 'require';
+        const target = rule.actionTarget || 'offset_h0';
+        const targetMask = new Uint8Array(N);
+        if (target === 'corners') {
+          for (const idx of rule.corners || []) {
+            if (idx >= 0 && idx < N) targetMask[idx] = 1;
+          }
+        } else {
+          for (const s of rule.offsets || []) {
+            if (offsetAppliesToN(s, N)) targetMask[mod(s, N)] = 1;
+          }
+        }
+        const half = Math.floor(N / 2);
+
+        return {
+          error: null,
+          fn: (c, h) => {
+            let triggered = false;
+            if (condType === 'prev2_same') {
+              triggered = h.length >= 2 && h[0] === h[1];
+            } else if (condType === 'prev2_diff') {
+              triggered = h.length >= 2 && h[0] !== h[1];
+            } else if (condType === 'prev2_adj') {
+              triggered = h.length >= 2 && circDist(h[0], h[1], N) === 1;
+            } else if (condType === 'prev2_opp') {
+              triggered = h.length >= 2 && circDist(h[0], h[1], N) === half;
+            } else if (condType === 'last_delta') {
+              triggered = h.length >= 2 && mod(h[0] - h[1], N) === condOffsetMod;
+            } else if (condType === 'run_ge') {
+              if (h.length >= condRun) {
+                triggered = true;
+                for (let i = 1; i < condRun; i++) {
+                  if (h[i] !== h[0]) { triggered = false; break; }
+                }
+              }
+            } else if (condType === 'last_corner') {
+              triggered = h.length >= 1 && h[0] === condCorner;
+            }
+
+            if (!triggered) return true;
+
+            let matched = false;
+            if (target === 'corners') {
+              matched = targetMask[c] === 1;
+            } else if (target === 'offset_h1') {
+              if (h.length < 2) return true;
+              matched = targetMask[mod(c - h[1], N)] === 1;
+            } else {
+              if (h.length < 1) return true;
+              matched = targetMask[mod(c - h[0], N)] === 1;
+            }
+            return isForbid ? !matched : matched;
+          },
+        };
+      }
+
+      if (rule.type === 'pattern') {
+        const raw = (rule.patternsText || '').trim();
+        if (!raw) return { fn: () => true, error: null };
+        const isForbid = rule.actionMode !== 'require';
+
+        if (rule.patternMode === 'abstract') {
+          const parts = raw.split(/[,;\n|]+/).map(s => s.replace(/\s+/g, '').toUpperCase()).filter(Boolean);
+          const compiled = [];
+          for (const p of parts) {
+            if (!/^[A-Z*?.]+$/.test(p)) {
+              return { fn: null, error: `Invalid abstract pattern "${p}" (use letters A-Z and wildcard *)` };
+            }
+            compiled.push(p.split(''));
+          }
+          const distinct = !!rule.distinctVars;
+          const matchAbstract = (chars, c, h) => {
+            const L = chars.length;
+            if (h.length < L - 1) return false;
+            const bind = {};
+            const usedVal = {};
+            for (let i = 0; i < L; i++) {
+              const ch = chars[i];
+              if (ch === '*' || ch === '?' || ch === '.') continue;
+              const val = (i === L - 1) ? c : h[L - 2 - i];
+              if (bind[ch] === undefined) {
+                if (distinct && usedVal[val] !== undefined) return false;
+                bind[ch] = val;
+                usedVal[val] = ch;
+              } else if (bind[ch] !== val) {
+                return false;
+              }
+            }
+            return true;
+          };
+          return {
+            error: null,
+            fn: (c, h) => {
+              let anyMatch = false;
+              let anyApplicable = false;
+              for (let k = 0; k < compiled.length; k++) {
+                if (h.length >= compiled[k].length - 1) {
+                  anyApplicable = true;
+                  if (matchAbstract(compiled[k], c, h)) {
+                    anyMatch = true;
+                    break;
+                  }
+                }
+              }
+              if (!anyApplicable) return true;
+              return isForbid ? !anyMatch : anyMatch;
+            },
+          };
+        }
+
+        if (rule.patternMode === 'delta') {
+          const parts = raw.split(/[;\n|]+/).map(s => s.trim()).filter(Boolean);
+          const compiled = [];
+          for (const p of parts) {
+            const rawToks = p.split(/[,\s]+/).filter(Boolean);
+            const toks = [];
+            for (const rt of rawToks) {
+              const pt = parseDeltaToken(rt);
+              if (!pt || pt.kind === 'invalid') {
+                return { fn: null, error: `Invalid delta token "${rt}" (try 0, +1, -1, ±1, opp, !0, *)` };
+              }
+              toks.push(pt);
+            }
+            if (toks.length) compiled.push(toks);
+          }
+          const matchDeltaSeq = (toks, c, h) => {
+            const M = toks.length;
+            if (h.length < M) return false;
+            for (let j = 0; j < M; j++) {
+              const from = h[M - 1 - j];
+              const to = (j === M - 1) ? c : h[M - 2 - j];
+              if (!matchDeltaToken(toks[j], from, to, N)) return false;
+            }
+            return true;
+          };
+          return {
+            error: null,
+            fn: (c, h) => {
+              let anyMatch = false;
+              let anyApplicable = false;
+              for (let k = 0; k < compiled.length; k++) {
+                if (h.length >= compiled[k].length) {
+                  anyApplicable = true;
+                  if (matchDeltaSeq(compiled[k], c, h)) {
+                    anyMatch = true;
+                    break;
+                  }
+                }
+              }
+              if (!anyApplicable) return true;
+              return isForbid ? !anyMatch : anyMatch;
+            },
+          };
+        }
+
+        if (rule.patternMode === 'literal') {
+          const parts = raw.split(/[;\n|]+/).map(s => s.trim()).filter(Boolean);
+          const compiled = [];
+          for (const p of parts) {
+            const rawToks = p.split(/[,\s-]+/).filter(Boolean);
+            const seq = [];
+            for (const rt of rawToks) {
+              if (rt === '*' || rt === '?') {
+                seq.push(-1);
+              } else if (/^\d+$/.test(rt)) {
+                seq.push(parseInt(rt, 10));
+              } else {
+                return { fn: null, error: `Invalid corner token "${rt}" (use 0..${N - 1} or *)` };
+              }
+            }
+            if (seq.length) compiled.push(seq);
+          }
+          const matchLit = (seq, c, h) => {
+            const L = seq.length;
+            if (h.length < L - 1) return false;
+            for (let i = 0; i < L; i++) {
+              if (seq[i] === -1) continue;
+              const val = (i === L - 1) ? c : h[L - 2 - i];
+              if (val !== seq[i]) return false;
+            }
+            return true;
+          };
+          return {
+            error: null,
+            fn: (c, h) => {
+              let anyMatch = false;
+              let anyApplicable = false;
+              for (let k = 0; k < compiled.length; k++) {
+                if (h.length >= compiled[k].length - 1) {
+                  anyApplicable = true;
+                  if (matchLit(compiled[k], c, h)) {
+                    anyMatch = true;
+                    break;
+                  }
+                }
+              }
+              if (!anyApplicable) return true;
+              return isForbid ? !anyMatch : anyMatch;
+            },
+          };
+        }
+      }
+
+      if (rule.type === 'matrix') {
+        const blockedFlat = new Uint8Array(N * N);
+        for (const key in rule.blocked) {
+          if (!rule.blocked[key]) continue;
+          const [a, b] = key.split(',').map(Number);
+          if (a >= 0 && a < N && b >= 0 && b < N) {
+            blockedFlat[a * N + b] = 1;
+          }
+        }
+        return {
+          error: null,
+          fn: (c, h) => {
+            if (h.length === 0) return true;
+            return blockedFlat[h[0] * N + c] === 0;
+          },
+        };
+      }
+
+      if (rule.type === 'custom') {
+        const expr = (rule.code || '').trim();
+        if (!expr) return { fn: () => true, error: null };
+        let userFn;
+        try {
+          userFn = new Function('c', 'h', 'N', 'step', 'd', 'dist', 'count', 'distinct', 'runLen', `return Boolean(${expr});`);
+        } catch (err) {
+          return { fn: null, error: err.message };
+        }
+        const dHelper = (a, b) => directedOffset(a, b, N);
+        const distHelper = (a, b) => circDist(a, b, N);
+        return {
+          error: null,
+          fn: (c, h, step) => {
+            const countHelper = (v, w) => {
+              const lim = Math.min(h.length, w);
+              let cnt = 0;
+              for (let i = 0; i < lim; i++) if (h[i] === v) cnt++;
+              return cnt;
+            };
+            const distinctHelper = (w) => {
+              const seen = new Set([c]);
+              const lim = Math.min(h.length, Math.max(0, w - 1));
+              for (let i = 0; i < lim; i++) seen.add(h[i]);
+              return seen.size;
+            };
+            const runLenHelper = () => {
+              if (h.length === 0) return 0;
+              let r = 1;
+              while (r < h.length && h[r] === h[0]) r++;
+              return r;
+            };
+            try {
+              return userFn(c, h, N, step, dHelper, distHelper, countHelper, distinctHelper, runLenHelper);
+            } catch (e) {
+              return true;
+            }
+          },
+        };
+      }
+
+      return { fn: () => true, error: null };
+    }
+
+    // =========================================================================
+    // 3. PRESETS CATALOG
+    // =========================================================================
+    const PRESETS = [
+      {
+        id: 'square-no-repeat',
+        name: 'Square: No Repeat',
+        summary: '4 corners, r=0.5 · No same corner twice in a row',
+        n: 4, rot: -135, r: 0.5, twist: 0, center: false, midpoints: false,
+        rules: () => [createRule('window', { forbidAtLeast: 2, windowSize: 2 })],
+      },
+      {
+        id: 'square-no-2-of-3',
+        name: 'Square: No 2 in 3',
+        summary: '4 corners, r=0.5 · No same corner 2 out of 3 times',
+        n: 4, rot: -135, r: 0.5, twist: 0, center: false, midpoints: false,
+        rules: () => [createRule('window', { forbidAtLeast: 2, windowSize: 3 })],
+      },
+      {
+        id: 'square-no-cw',
+        name: 'Square: No Clockwise (+1 CW)',
+        summary: '4 corners, r=0.5 · Can\'t pick corner clockwise of previous',
+        n: 4, rot: -135, r: 0.5, twist: 0, center: false, midpoints: false,
+        rules: () => [createRule('offset', { lag: 1, mode: 'forbid', offsets: [1] })],
+      },
+      {
+        id: 'square-no-ccw',
+        name: 'Square: No Counter-CW (-1 CCW)',
+        summary: '4 corners, r=0.5 · Can\'t pick corner counter-clockwise of previous',
+        n: 4, rot: -135, r: 0.5, twist: 0, center: false, midpoints: false,
+        rules: () => [createRule('offset', { lag: 1, mode: 'forbid', offsets: [-1] })],
+      },
+      {
+        id: 'pentagon-no-repeat',
+        name: 'Pentagon: No Repeat',
+        summary: '5 corners, r=0.5 · No same corner twice in a row',
+        n: 5, rot: -90, r: 0.5, twist: 0, center: false, midpoints: false,
+        rules: () => [createRule('window', { forbidAtLeast: 2, windowSize: 2 })],
+      },
+      {
+        id: 'pentagon-no-2-of-3',
+        name: 'Pentagon: No 2 in 3',
+        summary: '5 corners, r=0.5 · No same corner 2 out of 3 times',
+        n: 5, rot: -90, r: 0.5, twist: 0, center: false, midpoints: false,
+        rules: () => [createRule('window', { forbidAtLeast: 2, windowSize: 3 })],
+      },
+      {
+        id: 'pentagon-no-ccw',
+        name: 'Pentagon: No Counter-CW (-1)',
+        summary: '5 corners, r=0.5 · Can\'t pick 1 CCW of previous',
+        n: 5, rot: -90, r: 0.5, twist: 0, center: false, midpoints: false,
+        rules: () => [createRule('offset', { lag: 1, mode: 'forbid', offsets: [-1] })],
+      },
+      {
+        id: 'square-if2-noadj',
+        name: 'Square: 2 Same → No Adj',
+        summary: '4 corners, r=0.5 · After AA, next cannot be ±1 CW/CCW',
+        n: 4, rot: -135, r: 0.5, twist: 0, center: false, midpoints: false,
+        rules: () => [createRule('conditional', { condType: 'prev2_same', actionMode: 'forbid', actionTarget: 'offset_h0', offsets: [1, -1] })],
+      },
+      {
+        id: 'pentagon-if2-noadj',
+        name: 'Pentagon: 2 Same → No Adj',
+        summary: '5 corners, r=0.5 · After AA, next cannot be ±1 CW/CCW',
+        n: 5, rot: -90, r: 0.5, twist: 0, center: false, midpoints: false,
+        rules: () => [createRule('conditional', { condType: 'prev2_same', actionMode: 'forbid', actionTarget: 'offset_h0', offsets: [1, -1] })],
+      },
+      {
+        id: 'square-no-opp',
+        name: 'Square: No Opposite',
+        summary: '4 corners, r=0.5 · Can\'t jump diagonally across',
+        n: 4, rot: -135, r: 0.5, twist: 0, center: false, midpoints: false,
+        rules: () => [createRule('offset', { lag: 1, mode: 'forbid', offsets: [2] })],
+      },
+      {
+        id: 'square-no-aba',
+        name: 'Square: No Bounce (ABA)',
+        summary: '4 corners, r=0.5 · Ban A→B→A backtracking',
+        n: 4, rot: -135, r: 0.5, twist: 0, center: false, midpoints: false,
+        rules: () => [createRule('pattern', { patternMode: 'abstract', patternsText: 'ABA', distinctVars: true, actionMode: 'forbid' })],
+      },
+      {
+        id: 'sierpinski-triangle',
+        name: 'Sierpinski Triangle',
+        summary: '3 corners, r=0.5 · Unrestricted baseline',
+        n: 3, rot: -90, r: 0.5, twist: 0, center: false, midpoints: false,
+        rules: () => [],
+      },
+      {
+        id: 'sierpinski-carpet',
+        name: 'Sierpinski Carpet',
+        summary: 'Square + midpoints (8 anchors), r=2/3',
+        n: 4, rot: -135, r: 2 / 3, twist: 0, center: false, midpoints: true,
+        rules: () => [],
+      },
+      {
+        id: 'pentaflake',
+        name: 'Golden Pentaflake',
+        summary: '5 corners, r=1/φ (0.618) · Unrestricted',
+        n: 5, rot: -90, r: optimalFlakeRatio(5), twist: 0, center: false, midpoints: false,
+        rules: () => [],
+      },
+      {
+        id: 'hexaflake',
+        name: 'Hexaflake + Center',
+        summary: '6 corners + center, r=2/3 · Snowflake',
+        n: 6, rot: -90, r: 2 / 3, twist: 0, center: true, midpoints: false,
+        rules: () => [],
+      },
+      {
+        id: 'hexagon-no-adj',
+        name: 'Hexagon: No Same or Adj',
+        summary: '6 corners, r=0.5 · Forbid 0, +1 CW, -1 CCW',
+        n: 6, rot: -90, r: 0.5, twist: 0, center: false, midpoints: false,
+        rules: () => [createRule('offset', { lag: 1, mode: 'forbid', offsets: [0, 1, -1] })],
+      },
+      {
+        id: 'pentagon-no-repeat-delta',
+        name: 'Pentagon: No Double Turn',
+        summary: '5 corners, r=0.5 · Ban +1,+1 and -1,-1',
+        n: 5, rot: -90, r: 0.5, twist: 0, center: false, midpoints: false,
+        rules: () => [createRule('pattern', { patternMode: 'delta', patternsText: '+1, +1; -1, -1', actionMode: 'forbid' })],
+      },
+      {
+        id: 'vicsek-cross',
+        name: 'Vicsek Fractal',
+        summary: '4 corners + center, r=2/3',
+        n: 4, rot: -135, r: 2 / 3, twist: 0, center: true, midpoints: false,
+        rules: () => [],
+      },
+    ];
+
+    // =========================================================================
+    // 4. APPLICATION STATE & URL SHARE SERIALIZATION
+    // =========================================================================
+    const state = {
+      baseN: 4,
+      rotationDeg: -135,
+      includeCenter: false,
+      includeMidpoints: false,
+      r: 0.5,
+      twistDeg: 0,
+      corners: [],
+      cornersCustomized: false,
+      rules: [],
+      combineMode: 'AND',
+      compiledRules: [],
+      ruleErrors: {},
+
+      running: true,
+      speedSlider: 86,
+      speedMode: 'turbo',
+      pointCap: 1500000,
+      totalPoints: 0,
+      stepCount: 0,
+      validChoicesSum: 0,
+      validChoicesSamples: 0,
+      deadlocked: false,
+      deadlockHistory: [],
+
+      px: 0,
+      py: 0,
+      prevPx: 0,
+      prevPy: 0,
+      lastChosen: -1,
+      curColor: [0.5, 0.7, 1.0],
+      history: [],
+      trail: [],
+
+      colorMode: 'blend',
+      heatmap: 'plasma',
+      exposure: 1.2,
+      showPoly: true,
+      showLabels: true,
+      showTrail: true,
+      zoom: 1.0,
+      panX: 0,
+      panY: 0,
+
+      draggingCorner: -1,
+      panning: false,
+      panStartX: 0,
+      panStartY: 0,
+      panOrigX: 0,
+      panOrigY: 0,
+      hoverCorner: -1,
+      activePresetId: 'square-no-repeat',
+    };
+
+    function encodeShareState() {
+      const payload = {
+        v: 1,
+        n: state.baseN,
+        rot: state.rotationDeg,
+        r: Math.round(state.r * 100000) / 100000,
+      };
+      if (state.twistDeg !== 0) payload.tw = state.twistDeg;
+      if (state.includeCenter) payload.ctr = 1;
+      if (state.includeMidpoints) payload.mid = 1;
+      if (state.combineMode !== 'AND') payload.cmb = state.combineMode;
+      if (state.colorMode !== 'blend') payload.cm = state.colorMode;
+      if (state.colorMode === 'density' && state.heatmap !== 'plasma') payload.hm = state.heatmap;
+      if (Math.abs(state.exposure - 1.2) > 0.01) payload.exp = Math.round(state.exposure * 100) / 100;
+
+      const hasCustomWeightOrR = state.corners.some(c => Math.abs(c.weight - 1) > 0.001 || c.customR !== null);
+      if (state.cornersCustomized || hasCustomWeightOrR) {
+        payload.cc = state.corners.map(c => ({
+          x: Math.round(c.x * 10000) / 10000,
+          y: Math.round(c.y * 10000) / 10000,
+          w: Math.round(c.weight * 100) / 100,
+          r: c.customR,
+          k: c.kind,
+        }));
+      }
+
+      payload.rules = state.rules.map(rule => {
+        const copy = Object.assign({}, rule);
+        delete copy.id;
+        return copy;
+      });
+
+      const json = JSON.stringify(payload);
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeShareHash(hashStr) {
+      if (!hashStr || !hashStr.startsWith('#s=')) return false;
+      try {
+        let b64 = hashStr.slice(3).replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const json = new TextDecoder().decode(bytes);
+        const data = JSON.parse(json);
+        if (!data || typeof data !== 'object') return false;
+
+        state.activePresetId = 'custom';
+        state.baseN = Math.max(3, Math.min(12, Number(data.n) || 4));
+        state.rotationDeg = Math.max(-180, Math.min(180, Number(data.rot ?? -135)));
+        state.r = Math.max(0.05, Math.min(1.5, Number(data.r) || 0.5));
+        state.twistDeg = Math.max(-90, Math.min(90, Number(data.tw) || 0));
+        state.includeCenter = Boolean(data.ctr);
+        state.includeMidpoints = Boolean(data.mid);
+        state.combineMode = data.cmb === 'OR' ? 'OR' : 'AND';
+        state.colorMode = ['blend', 'last', 'density', 'offset'].includes(data.cm) ? data.cm : 'blend';
+        state.heatmap = ['plasma', 'aurora', 'ember', 'mono'].includes(data.hm) ? data.hm : 'plasma';
+        state.exposure = Math.max(0.4, Math.min(3.0, Number(data.exp) || 1.2));
+        state.zoom = 1.0;
+        state.panX = 0;
+        state.panY = 0;
+
+        if (Array.isArray(data.cc) && data.cc.length >= 2 && data.cc.length <= 32) {
+          state.corners = data.cc.map(c => ({
+            x: Number(c.x) || 0,
+            y: Number(c.y) || 0,
+            weight: Math.max(0, Math.min(3, c.w ?? 1)),
+            customR: c.r === null || c.r === undefined ? null : Math.max(0.05, Math.min(1.5, Number(c.r))),
+            kind: c.k || 'custom',
+          }));
+          state.cornersCustomized = true;
+        } else {
+          state.corners = [];
+          state.cornersCustomized = false;
+          buildRegularCorners();
+        }
+
+        const validTypes = ['window', 'offset', 'conditional', 'pattern', 'matrix', 'custom'];
+        state.rules = Array.isArray(data.rules)
+          ? data.rules.filter(r => r && validTypes.includes(r.type)).map(r => createRule(r.type, r))
+          : [];
+
+        recompileRules();
+        resetSimulation();
+        renderRulesUI();
+        renderCornersUI();
+        renderStyleUI();
+        renderPresetsUI();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // Accumulation Buffers
+    const counts = new Uint32Array(BUFFER_SIZE * BUFFER_SIZE);
+    const colR = new Float32Array(BUFFER_SIZE * BUFFER_SIZE);
+    const colG = new Float32Array(BUFFER_SIZE * BUFFER_SIZE);
+    const colB = new Float32Array(BUFFER_SIZE * BUFFER_SIZE);
+    let maxDensity = 1;
+
+    const validIdxBuf = new Int32Array(64);
+    const validWeightBuf = new Float64Array(64);
+
+    const canvas = document.getElementById('fractal-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = BUFFER_SIZE;
+    canvas.height = BUFFER_SIZE;
+
+    const offscreen = document.createElement('canvas');
+    offscreen.width = BUFFER_SIZE;
+    offscreen.height = BUFFER_SIZE;
+    const offCtx = offscreen.getContext('2d');
+    const imgData = offCtx.createImageData(BUFFER_SIZE, BUFFER_SIZE);
+
+    let bufferDirty = true;
+
+    // Theme bootstrap (saved preference > OS preference > Dark default)
+    function initTheme() {
+      let saved = null;
+      try { saved = localStorage.getItem('fractal-lab-theme'); } catch (e) {}
+      const preferLight = saved ? saved === 'light' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+      document.documentElement.classList.toggle('light', preferLight);
+      updateThemeButton();
+    }
+
+    function updateThemeButton() {
+      const isLight = document.documentElement.classList.contains('light');
+      document.getElementById('btn-theme').textContent = isLight ? 'Dark' : 'Light';
+    }
+
+    initTheme();
+    let themeInfo = getThemeInfo();
+
+    // =========================================================================
+    // 5. GEOMETRY & COORDINATE TRANSFORMS
+    // =========================================================================
+    function buildRegularCorners() {
+      const N = state.baseN;
+      const rad0 = (state.rotationDeg * Math.PI) / 180;
+      const radius = 0.84;
+      const baseVerts = [];
+      for (let i = 0; i < N; i++) {
+        const angle = rad0 + (i * 2 * Math.PI) / N;
+        baseVerts.push({
+          x: Math.cos(angle) * radius,
+          y: Math.sin(angle) * radius,
+          weight: 1.0,
+          customR: null,
+          kind: 'vertex',
+        });
+      }
+
+      const result = [];
+      if (state.includeMidpoints) {
+        for (let i = 0; i < N; i++) {
+          const a = baseVerts[i];
+          const b = baseVerts[(i + 1) % N];
+          result.push(a);
+          result.push({
+            x: (a.x + b.x) * 0.5,
+            y: (a.y + b.y) * 0.5,
+            weight: 1.0,
+            customR: null,
+            kind: 'midpoint',
+          });
+        }
+      } else {
+        for (const v of baseVerts) result.push(v);
+      }
+
+      if (state.includeCenter) {
+        result.push({
+          x: 0,
+          y: 0,
+          weight: 1.0,
+          customR: null,
+          kind: 'center',
+        });
+      }
+
+      if (state.corners.length === result.length) {
+        for (let i = 0; i < result.length; i++) {
+          result[i].weight = state.corners[i].weight;
+          result[i].customR = state.corners[i].customR;
+        }
+      }
+      state.corners = result;
+      state.cornersCustomized = false;
+    }
+
+    function worldToBuffer(wx, wy) {
+      const scale = (BUFFER_SIZE * 0.5) * state.zoom;
+      return [
+        (wx - state.panX) * scale + BUFFER_SIZE * 0.5,
+        (wy - state.panY) * scale + BUFFER_SIZE * 0.5,
+      ];
+    }
+
+    function bufferToWorld(bx, by) {
+      const scale = (BUFFER_SIZE * 0.5) * state.zoom;
+      return [
+        (bx - BUFFER_SIZE * 0.5) / scale + state.panX,
+        (by - BUFFER_SIZE * 0.5) / scale + state.panY,
+      ];
+    }
+
+    // =========================================================================
+    // 6. RULE COMPILATION & EVALUATION
+    // =========================================================================
+    function recompileRules() {
+      const N = state.corners.length;
+      state.compiledRules = [];
+      state.ruleErrors = {};
+      for (const rule of state.rules) {
+        const res = compileSingleRule(rule, N);
+        if (res.error) {
+          state.ruleErrors[rule.id] = res.error;
+        } else if (res.fn) {
+          state.compiledRules.push(res.fn);
+        }
+      }
+    }
+
+    function isCornerAllowed(c, history, step) {
+      const fns = state.compiledRules;
+      const len = fns.length;
+      if (len === 0) return true;
+      if (state.combineMode === 'AND') {
+        for (let i = 0; i < len; i++) {
+          if (!fns[i](c, history, step)) return false;
+        }
+        return true;
+      }
+      for (let i = 0; i < len; i++) {
+        if (fns[i](c, history, step)) return true;
+      }
+      return false;
+    }
+
+    function getValidCandidates(history, step) {
+      const N = state.corners.length;
+      let count = 0;
+      let totalWeight = 0;
+      for (let c = 0; c < N; c++) {
+        const w = state.corners[c].weight;
+        if (w <= 0) continue;
+        if (isCornerAllowed(c, history, step)) {
+          validIdxBuf[count] = c;
+          validWeightBuf[count] = w;
+          totalWeight += w;
+          count++;
+        }
+      }
+      return { count, totalWeight };
+    }
+
+    // =========================================================================
+    // 7. SIMULATION STEPPING & ACCUMULATION
+    // =========================================================================
+    function resetSimulation(keepHistory = false) {
+      counts.fill(0);
+      colR.fill(0);
+      colG.fill(0);
+      colB.fill(0);
+      maxDensity = 1;
+      state.totalPoints = 0;
+      state.stepCount = 0;
+      state.validChoicesSum = 0;
+      state.validChoicesSamples = 0;
+      state.deadlocked = false;
+      state.deadlockHistory = [];
+      state.trail = [];
+      state.lastChosen = -1;
+      if (!keepHistory) {
+        state.history = [];
+        let sx = 0, sy = 0;
+        for (const c of state.corners) { sx += c.x; sy += c.y; }
+        const n = Math.max(1, state.corners.length);
+        state.px = sx / n + (Math.random() - 0.5) * 0.15;
+        state.py = sy / n + (Math.random() - 0.5) * 0.15;
+        state.prevPx = state.px;
+        state.prevPy = state.py;
+      }
+      bufferDirty = true;
+      updateDeadlockUI();
+      updateSequenceTape();
+      updateStatsUI();
+    }
+
+    function pointsPerSecondFromSlider(v) {
+      if (v <= 10) return Math.max(1, Math.round(1 + v * 0.5));
+      if (v <= 30) return Math.round(6 + Math.pow((v - 10) / 20, 2) * 140);
+      return Math.round(150 * Math.pow(3500, (v - 30) / 70));
+    }
+
+    function stepPoints(numSteps, recordTrail = false) {
+      const N = state.corners.length;
+      if (N === 0 || state.deadlocked) return;
+
+      const corners = state.corners;
+      const globalR = state.r;
+      const twistRad = (state.twistDeg * Math.PI) / 180;
+      const hasTwist = Math.abs(twistRad) > 1e-6;
+      const cosT = hasTwist ? Math.cos(twistRad) : 1;
+      const sinT = hasTwist ? Math.sin(twistRad) : 0;
+
+      const scale = (BUFFER_SIZE * 0.5) * state.zoom;
+      const halfBuf = BUFFER_SIZE * 0.5;
+      const panX = state.panX;
+      const panY = state.panY;
+
+      const colorMode = state.colorMode;
+      const history = state.history;
+      const skipWarmup = !recordTrail && numSteps > 20;
+      const warmupLimit = skipWarmup ? 16 : 0;
+
+      let px = state.px;
+      let py = state.py;
+      let cr = state.curColor[0];
+      let cg = state.curColor[1];
+      let cb = state.curColor[2];
+      let stepCount = state.stepCount;
+      let totalPoints = state.totalPoints;
+      let localMax = maxDensity;
+      const cap = state.pointCap;
+
+      for (let s = 0; s < numSteps; s++) {
+        if (cap > 0 && totalPoints >= cap) break;
+
+        const { count, totalWeight } = getValidCandidates(history, stepCount);
+        if (count === 0) {
+          state.deadlocked = true;
+          state.deadlockHistory = history.slice(0, 8);
+          updateDeadlockUI();
+          break;
+        }
+
+        state.validChoicesSum += count;
+        state.validChoicesSamples++;
+
+        let pick = validIdxBuf[0];
+        if (count > 1) {
+          let rnd = Math.random() * totalWeight;
+          for (let i = 0; i < count; i++) {
+            rnd -= validWeightBuf[i];
+            if (rnd <= 0) {
+              pick = validIdxBuf[i];
+              break;
+            }
+          }
+        }
+
+        const prevCorner = history.length > 0 ? history[0] : -1;
+        const target = corners[pick];
+        const ratio = target.customR !== null ? target.customR : globalR;
+        const oldPx = px;
+        const oldPy = py;
+
+        if (hasTwist) {
+          const dx = px - target.x;
+          const dy = py - target.y;
+          const shrink = 1 - ratio;
+          px = target.x + (dx * cosT - dy * sinT) * shrink;
+          py = target.y + (dx * sinT + dy * cosT) * shrink;
+        } else {
+          px = px + (target.x - px) * ratio;
+          py = py + (target.y - py) * ratio;
+        }
+
+        const newLen = Math.min(history.length + 1, MAX_HIST);
+        for (let i = newLen - 1; i > 0; i--) history[i] = history[i - 1];
+        history[0] = pick;
+        stepCount++;
+
+        const basePal = CORNER_COLORS_DARK[pick % CORNER_COLORS_DARK.length];
+        const tr = basePal[0] / 255;
+        const tg = basePal[1] / 255;
+        const tb = basePal[2] / 255;
+
+        let hr = tr, hg = tg, hb = tb;
+        if (colorMode === 'blend') {
+          cr = cr + (tr - cr) * ratio;
+          cg = cg + (tg - cg) * ratio;
+          cb = cb + (tb - cb) * ratio;
+          hr = cr; hg = cg; hb = cb;
+        } else if (colorMode === 'offset') {
+          const delta = prevCorner >= 0 ? mod(pick - prevCorner, N) : 0;
+          const dPal = CORNER_COLORS_DARK[delta % CORNER_COLORS_DARK.length];
+          hr = dPal[0] / 255; hg = dPal[1] / 255; hb = dPal[2] / 255;
+        }
+
+        if (recordTrail) {
+          state.prevPx = oldPx;
+          state.prevPy = oldPy;
+          state.lastChosen = pick;
+          state.trail.push({ x1: oldPx, y1: oldPy, x2: px, y2: py, corner: pick });
+          if (state.trail.length > 14) state.trail.shift();
+        }
+
+        if (stepCount <= warmupLimit) continue;
+
+        const bx = Math.floor((px - panX) * scale + halfBuf);
+        const by = Math.floor((py - panY) * scale + halfBuf);
+        if (bx >= 0 && bx < BUFFER_SIZE && by >= 0 && by < BUFFER_SIZE) {
+          const idx = by * BUFFER_SIZE + bx;
+          const nc = counts[idx] + 1;
+          counts[idx] = nc;
+          if (nc > localMax) localMax = nc;
+          colR[idx] += hr;
+          colG[idx] += hg;
+          colB[idx] += hb;
+          totalPoints++;
+          bufferDirty = true;
+        }
+      }
+
+      state.px = px;
+      state.py = py;
+      state.curColor[0] = cr;
+      state.curColor[1] = cg;
+      state.curColor[2] = cb;
+      state.stepCount = stepCount;
+      state.totalPoints = totalPoints;
+      maxDensity = localMax;
+    }
+
+    // =========================================================================
+    // 8. CANVAS RENDERING
+    // =========================================================================
+    function rebuildPixelImage() {
+      const data = imgData.data;
+      const { isLight, bgRgb } = themeInfo;
+      const bgR = bgRgb[0], bgG = bgRgb[1], bgB = bgRgb[2];
+      const len = BUFFER_SIZE * BUFFER_SIZE;
+      const colorMode = state.colorMode;
+      const heatmap = state.heatmap;
+      const exposure = state.exposure;
+      const logDenom = Math.log1p(Math.max(1, maxDensity) * exposure);
+
+      for (let i = 0; i < len; i++) {
+        const p = i << 2;
+        const cnt = counts[i];
+        if (cnt === 0) {
+          data[p] = bgR;
+          data[p + 1] = bgG;
+          data[p + 2] = bgB;
+          data[p + 3] = 255;
+          continue;
+        }
+
+        const t = Math.min(1, Math.log1p(cnt * exposure) / logDenom);
+        const shaped = Math.pow(t, 0.72);
+
+        let r, g, b;
+        if (colorMode === 'density') {
+          const hm = heatmapRgb(shaped, heatmap, isLight);
+          const alpha = 0.35 + 0.65 * shaped;
+          r = bgR + (hm[0] - bgR) * alpha;
+          g = bgG + (hm[1] - bgG) * alpha;
+          b = bgB + (hm[2] - bgB) * alpha;
+        } else {
+          const inv = 1 / cnt;
+          let ar = colR[i] * inv * 255;
+          let ag = colG[i] * inv * 255;
+          let ab = colB[i] * inv * 255;
+
+          if (isLight) {
+            const deepen = 0.72 - 0.32 * shaped;
+            ar *= deepen;
+            ag *= deepen;
+            ab *= deepen;
+            const alpha = 0.42 + 0.58 * shaped;
+            r = bgR + (ar - bgR) * alpha;
+            g = bgG + (ag - bgG) * alpha;
+            b = bgB + (ab - bgB) * alpha;
+          } else {
+            const glow = 0.28 * shaped * shaped;
+            ar = ar + (255 - ar) * glow;
+            ag = ag + (255 - ag) * glow;
+            ab = ab + (255 - ab) * glow;
+            const alpha = 0.35 + 0.65 * shaped;
+            r = bgR + (ar - bgR) * alpha;
+            g = bgG + (ag - bgG) * alpha;
+            b = bgB + (ab - bgB) * alpha;
+          }
+        }
+
+        data[p] = r < 0 ? 0 : r > 255 ? 255 : r;
+        data[p + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+        data[p + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+        data[p + 3] = 255;
+      }
+
+      offCtx.putImageData(imgData, 0, 0);
+      bufferDirty = false;
+    }
+
+    function drawFrame() {
+      if (bufferDirty) rebuildPixelImage();
+      ctx.drawImage(offscreen, 0, 0);
+
+      const { isLight, fgRgb, mutedRgb, errorRgb } = themeInfo;
+      const N = state.corners.length;
+
+      const isSlowVisual = state.showTrail && (state.speedMode === 'watch' || !state.running || state.totalPoints < 500);
+      const allowedNext = new Uint8Array(N);
+      if (isSlowVisual) {
+        for (let c = 0; c < N; c++) {
+          allowedNext[c] = state.corners[c].weight > 0 && isCornerAllowed(c, state.history, state.stepCount) ? 1 : 0;
+        }
+      }
+
+      // Polygon outline + CW direction chevron on edge 0 -> 1
+      if (state.showPoly && N >= 2) {
+        const ringVerts = state.corners.filter(c => c.kind !== 'center');
+        if (ringVerts.length >= 2) {
+          ctx.save();
+          ctx.beginPath();
+          const [x0, y0] = worldToBuffer(ringVerts[0].x, ringVerts[0].y);
+          ctx.moveTo(x0, y0);
+          for (let i = 1; i < ringVerts.length; i++) {
+            const [xi, yi] = worldToBuffer(ringVerts[i].x, ringVerts[i].y);
+            ctx.lineTo(xi, yi);
+          }
+          ctx.closePath();
+          ctx.strokeStyle = rgbCss(mutedRgb, isLight ? 0.35 : 0.28);
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([5, 5]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const [x1, y1] = worldToBuffer(ringVerts[1].x, ringVerts[1].y);
+          const mx = (x0 + x1) * 0.5;
+          const my = (y0 + y1) * 0.5;
+          const ang = Math.atan2(y1 - y0, x1 - x0);
+          const sz = 7;
+          ctx.beginPath();
+          ctx.moveTo(mx + Math.cos(ang) * sz, my + Math.sin(ang) * sz);
+          ctx.lineTo(mx + Math.cos(ang + 2.5) * sz, my + Math.sin(ang + 2.5) * sz);
+          ctx.moveTo(mx + Math.cos(ang) * sz, my + Math.sin(ang) * sz);
+          ctx.lineTo(mx + Math.cos(ang - 2.5) * sz, my + Math.sin(ang - 2.5) * sz);
+          ctx.strokeStyle = rgbCss(mutedRgb, isLight ? 0.55 : 0.45);
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Watch/Step trail & jump ray
+      if (isSlowVisual && state.trail.length > 0) {
+        ctx.save();
+        for (let i = 0; i < state.trail.length; i++) {
+          const seg = state.trail[i];
+          const frac = (i + 1) / state.trail.length;
+          const [x1, y1] = worldToBuffer(seg.x1, seg.y1);
+          const [x2, y2] = worldToBuffer(seg.x2, seg.y2);
+          const cRgb = cornerRgb(seg.corner, isLight);
+
+          if (i === state.trail.length - 1 && seg.corner >= 0 && seg.corner < N) {
+            const [vx, vy] = worldToBuffer(state.corners[seg.corner].x, state.corners[seg.corner].y);
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(vx, vy);
+            ctx.strokeStyle = rgbCss(cRgb, 0.38);
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([6, 4]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.strokeStyle = rgbCss(cRgb, 0.2 + 0.7 * frac);
+          ctx.lineWidth = i === state.trail.length - 1 ? 2.6 : 1.4;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(x2, y2, i === state.trail.length - 1 ? 5.5 : 3, 0, Math.PI * 2);
+          ctx.fillStyle = rgbCss(cRgb, 0.4 + 0.6 * frac);
+          ctx.fill();
+          if (i === state.trail.length - 1) {
+            ctx.strokeStyle = rgbCss(fgRgb, 0.9);
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      // Corner handles & labels
+      if (state.showPoly) {
+        for (let i = 0; i < N; i++) {
+          const c = state.corners[i];
+          const [cx, cy] = worldToBuffer(c.x, c.y);
+          const col = cornerRgb(i, isLight);
+          const isHovered = i === state.hoverCorner || i === state.draggingCorner;
+          const isDisabled = c.weight <= 0;
+          const isBlockedNext = isSlowVisual && !allowedNext[i];
+          const isLastPicked = isSlowVisual && state.history.length > 0 && state.history[0] === i;
+          const radius = isHovered ? 14 : 11;
+
+          ctx.save();
+
+          if (isLastPicked) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius + 6, 0, Math.PI * 2);
+            ctx.strokeStyle = rgbCss(col, 0.85);
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+          } else if (isSlowVisual && allowedNext[i]) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius + 4, 0, Math.PI * 2);
+            ctx.strokeStyle = rgbCss(col, 0.45);
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.fillStyle = isDisabled || isBlockedNext
+            ? rgbCss(themeInfo.bgRgb, 0.92)
+            : rgbCss(col, 0.95);
+          ctx.fill();
+          ctx.lineWidth = isBlockedNext ? 2.2 : 2;
+          ctx.strokeStyle = isBlockedNext
+            ? rgbCss(errorRgb, 0.85)
+            : rgbCss(fgRgb, isHovered ? 0.95 : 0.65);
+          ctx.stroke();
+
+          if (state.showLabels) {
+            ctx.font = '700 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = isDisabled || isBlockedNext
+              ? rgbCss(mutedRgb, 0.85)
+              : (isLight ? '#ffffff' : '#090b10');
+            ctx.fillText(String(i), cx, cy + 0.5);
+          }
+
+          if (isBlockedNext && !isDisabled) {
+            ctx.beginPath();
+            ctx.moveTo(cx - radius * 0.72, cy - radius * 0.72);
+            ctx.lineTo(cx + radius * 0.72, cy + radius * 0.72);
+            ctx.strokeStyle = rgbCss(errorRgb, 0.9);
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+      }
+    }
+
+    // =========================================================================
+    // 9. ANIMATION LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+    let stepCarry = 0;
+    let uiTickCounter = 0;
+
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (state.running && !state.deadlocked) {
+        const pps = pointsPerSecondFromSlider(state.speedSlider);
+        const capReached = state.pointCap > 0 && state.totalPoints >= state.pointCap;
+        if (!capReached) {
+          stepCarry += pps * dt;
+          const toRun = Math.min(Math.floor(stepCarry), 22000);
+          if (toRun > 0) {
+            stepCarry -= toRun;
+            const recordTrail = state.speedMode === 'watch' || pps <= 60;
+            stepPoints(toRun, recordTrail);
+            if (recordTrail) updateSequenceTape();
+          }
+        }
+      }
+
+      drawFrame();
+
+      uiTickCounter++;
+      if (uiTickCounter % 8 === 0) {
+        updateStatsUI();
+        if (state.running && state.speedMode !== 'watch') {
+          updateSequenceTape();
+        }
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    // =========================================================================
+    // 10. UI RENDERING
+    // =========================================================================
+    function formatNumber(n) {
+      if (n >= 1000000) return (n / 1000000).toFixed(2) + 'M';
+      if (n >= 1000) return (n / 1000).toFixed(1) + 'k';
+      return String(n);
+    }
+
+    function updateStatsUI() {
+      const capped = state.pointCap > 0 && state.totalPoints >= state.pointCap;
+      document.getElementById('badge-points').textContent = `${state.totalPoints.toLocaleString()} pts${capped ? ' (cap)' : ''}`;
+      const branchEl = document.getElementById('badge-branching');
+      if (state.validChoicesSamples > 0) {
+        const avg = state.validChoicesSum / state.validChoicesSamples;
+        branchEl.textContent = `avg ${avg.toFixed(2)} / ${state.corners.length} valid`;
+      } else {
+        branchEl.textContent = `avg — / ${state.corners.length}`;
+      }
+      document.getElementById('btn-zoom-reset').textContent = `${Math.round(state.zoom * 100)}%`;
+    }
+
+    function updateDeadlockUI() {
+      const banner = document.getElementById('deadlock-banner');
+      const msg = document.getElementById('deadlock-msg');
+      if (state.deadlocked) {
+        banner.classList.remove('hidden');
+        const histStr = state.deadlockHistory.slice().reverse().join(' → ');
+        msg.textContent = `0 valid corners after sequence [${histStr || 'start'}]. Relax or toggle a rule.`;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function updateSequenceTape() {
+      const tape = document.getElementById('sequence-tape');
+      const nextEl = document.getElementById('next-allowed-tape');
+      const { isLight } = themeInfo;
+
+      const recent = state.history.slice(0, 10).reverse();
+      if (recent.length === 0) {
+        tape.innerHTML = '<span class="muted mono">—</span>';
+      } else {
+        tape.innerHTML = recent.map((idx, pos) => {
+          const col = rgbCss(cornerRgb(idx, isLight));
+          const isLatest = pos === recent.length - 1;
+          return `<span class="tape-chip mono ${isLatest ? 'tape-chip-latest' : ''}" style="background:${col};color:${isLight ? '#fff' : '#090b10'}">${idx}</span>`;
+        }).join('');
+      }
+
+      const N = state.corners.length;
+      const pills = [];
+      for (let c = 0; c < N; c++) {
+        const ok = state.corners[c].weight > 0 && isCornerAllowed(c, state.history, state.stepCount);
+        const col = rgbCss(cornerRgb(c, isLight));
+        if (ok) {
+          pills.push(`<span class="next-dot mono" style="background:${col};color:${isLight ? '#fff' : '#090b10'}" title="Corner ${c} allowed">${c}</span>`);
+        } else {
+          pills.push(`<span class="next-dot next-dot-blocked mono" title="Corner ${c} blocked by rules">${c}</span>`);
+        }
+      }
+      nextEl.innerHTML = pills.join('');
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function renderRulesUI() {
+      const container = document.getElementById('rules-list');
+      const empty = document.getElementById('rules-empty');
+      const activeCount = state.rules.filter(r => r.enabled).length;
+      document.getElementById('tab-rules-count').textContent = String(activeCount);
+      document.getElementById('rule-combine-mode').value = state.combineMode;
+
+      if (state.rules.length === 0) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      const N = state.corners.length;
+      const signedOffs = signedOffsetsForN(N);
+
+      container.innerHTML = state.rules.map((rule) => {
+        const err = state.ruleErrors[rule.id];
+        const summary = describeRule(rule, N);
+        let bodyHtml = '';
+
+        if (rule.type === 'window') {
+          bodyHtml = `
+            <div class="row-wrap gap-15 text-xs">
+              <span class="muted">Can't pick same corner</span>
+              <input type="number" min="2" max="12" value="${rule.forbidAtLeast}" data-rule-id="${rule.id}" data-field="forbidAtLeast" class="rule-input field-num mono" />
+              <span class="muted">out of any</span>
+              <input type="number" min="${rule.forbidAtLeast}" max="20" value="${rule.windowSize}" data-rule-id="${rule.id}" data-field="windowSize" class="rule-input field-num mono" />
+              <span class="muted">picks</span>
+            </div>
+            <div class="row-wrap gap-1">
+              <button type="button" data-win-preset="${rule.id}:2:2" class="chip-btn">2 in 2 (no repeat)</button>
+              <button type="button" data-win-preset="${rule.id}:2:3" class="chip-btn">2 in 3</button>
+              <button type="button" data-win-preset="${rule.id}:2:4" class="chip-btn">2 in 4</button>
+              <button type="button" data-win-preset="${rule.id}:3:3" class="chip-btn">3 in a row</button>
+              <button type="button" data-win-preset="${rule.id}:3:5" class="chip-btn">3 in 5</button>
+            </div>
+          `;
+        } else if (rule.type === 'offset') {
+          const pills = signedOffs.map(s => {
+            const active = rule.offsets.some(o => offsetAppliesToN(o, N) && mod(o, N) === mod(s, N));
+            return `<button type="button" data-toggle-offset="${rule.id}:${s}" data-selected="${active}" class="chip-btn mono">${formatSignedOffset(s, N)}</button>`;
+          }).join('');
+          const oppQuick = N % 2 === 0 ? `<button type="button" data-off-preset="${rule.id}:${N / 2}" class="chip-btn">Opposite</button>` : '';
+          bodyHtml = `
+            <div class="row-wrap gap-15 text-xs">
+              <select data-rule-id="${rule.id}" data-field="mode" class="rule-input field-select">
+                <option value="forbid" ${rule.mode === 'forbid' ? 'selected' : ''}>Forbid</option>
+                <option value="require" ${rule.mode === 'require' ? 'selected' : ''}>Require</option>
+              </select>
+              <span class="muted">offset from</span>
+              <input type="number" min="1" max="16" value="${rule.lag}" data-rule-id="${rule.id}" data-field="lag" class="rule-input field-num mono" />
+              <span class="muted">pick(s) ago:</span>
+            </div>
+            <div class="row-wrap gap-1">${pills}</div>
+            <div class="row-wrap gap-1">
+              <span class="text-xs muted">Quick:</span>
+              <button type="button" data-off-preset="${rule.id}:0" class="chip-btn">Same</button>
+              <button type="button" data-off-preset="${rule.id}:1" class="chip-btn">Clockwise (+1)</button>
+              <button type="button" data-off-preset="${rule.id}:-1" class="chip-btn">Counter-CW (-1)</button>
+              <button type="button" data-off-preset="${rule.id}:1,-1" class="chip-btn">Adjacent (±1)</button>
+              ${oppQuick}
+            </div>
+          `;
+        } else if (rule.type === 'conditional') {
+          let extraCond = '';
+          if (rule.condType === 'last_delta') {
+            extraCond = `<select data-rule-id="${rule.id}" data-field="condOffset" class="rule-input field-select mono">
+              ${signedOffs.map(s => `<option value="${s}" ${rule.condOffset === s ? 'selected' : ''}>${formatSignedOffset(s, N)}</option>`).join('')}
+            </select>`;
+          } else if (rule.condType === 'run_ge') {
+            extraCond = `<input type="number" min="2" max="10" value="${rule.condRun}" data-rule-id="${rule.id}" data-field="condRun" class="rule-input field-num mono" />`;
+          } else if (rule.condType === 'last_corner') {
+            extraCond = `<select data-rule-id="${rule.id}" data-field="condCorner" class="rule-input field-select mono">
+              ${Array.from({ length: N }, (_, idx) => `<option value="${idx}" ${rule.condCorner === idx ? 'selected' : ''}>Corner ${idx}</option>`).join('')}
+            </select>`;
+          }
+
+          let targetPills = '';
+          if (rule.actionTarget === 'corners') {
+            targetPills = Array.from({ length: N }, (_, idx) => {
+              const active = (rule.corners || []).includes(idx);
+              return `<button type="button" data-toggle-cond-corner="${rule.id}:${idx}" data-selected="${active}" class="chip-btn mono">#${idx}</button>`;
+            }).join('');
+          } else {
+            targetPills = signedOffs.map(s => {
+              const active = (rule.offsets || []).some(o => offsetAppliesToN(o, N) && mod(o, N) === mod(s, N));
+              return `<button type="button" data-toggle-offset="${rule.id}:${s}" data-selected="${active}" class="chip-btn mono">${formatSignedOffset(s, N)}</button>`;
+            }).join('');
+          }
+
+          bodyHtml = `
+            <div class="stack-sm text-xs">
+              <div class="row-wrap gap-15">
+                <span class="cond-kw">IF</span>
+                <select data-rule-id="${rule.id}" data-field="condType" class="rule-input field-select">
+                  <option value="prev2_same" ${rule.condType === 'prev2_same' ? 'selected' : ''}>Last 2 picks were the same</option>
+                  <option value="prev2_diff" ${rule.condType === 'prev2_diff' ? 'selected' : ''}>Last 2 picks were different</option>
+                  <option value="prev2_adj" ${rule.condType === 'prev2_adj' ? 'selected' : ''}>Last 2 picks were adjacent (±1)</option>
+                  <option value="prev2_opp" ${rule.condType === 'prev2_opp' ? 'selected' : ''}>Last 2 picks were opposite</option>
+                  <option value="last_delta" ${rule.condType === 'last_delta' ? 'selected' : ''}>Last step offset was…</option>
+                  <option value="run_ge" ${rule.condType === 'run_ge' ? 'selected' : ''}>Same corner run length ≥…</option>
+                  <option value="last_corner" ${rule.condType === 'last_corner' ? 'selected' : ''}>Last corner was…</option>
+                </select>
+                ${extraCond}
+              </div>
+              <div class="row-wrap gap-15">
+                <span class="cond-kw">THEN</span>
+                <select data-rule-id="${rule.id}" data-field="actionMode" class="rule-input field-select">
+                  <option value="forbid" ${rule.actionMode === 'forbid' ? 'selected' : ''}>Forbid</option>
+                  <option value="require" ${rule.actionMode === 'require' ? 'selected' : ''}>Require</option>
+                </select>
+                <select data-rule-id="${rule.id}" data-field="actionTarget" class="rule-input field-select">
+                  <option value="offset_h0" ${rule.actionTarget === 'offset_h0' ? 'selected' : ''}>offset from last</option>
+                  <option value="offset_h1" ${rule.actionTarget === 'offset_h1' ? 'selected' : ''}>offset from 2 ago</option>
+                  <option value="corners" ${rule.actionTarget === 'corners' ? 'selected' : ''}>specific corner(s)</option>
+                </select>
+              </div>
+              <div class="row-wrap gap-1">${targetPills}</div>
+            </div>
+          `;
+        } else if (rule.type === 'pattern') {
+          const hint = rule.patternMode === 'abstract'
+            ? 'Letters = variables, * = wildcard. Separate multiple with commas (e.g. AA, ABA, A*A).'
+            : rule.patternMode === 'delta'
+              ? 'Step offsets separated by commas; multiple patterns by semicolons (e.g. 0, ±1; +1, +1).'
+              : `Corner numbers 0..${N - 1} or * (e.g. 0, 1, 2; 0, *, 0).`;
+          const chips = rule.patternMode === 'abstract'
+            ? ['AA', 'ABA', 'A*A', 'AAA', 'ABAB']
+            : rule.patternMode === 'delta'
+              ? ['0, ±1', '+1, +1; -1, -1', '+1, -1; -1, +1', '0, 0']
+              : ['0, 1, 2', '0, *, 0'];
+
+          bodyHtml = `
+            <div class="stack-sm text-xs">
+              <div class="row-wrap gap-15">
+                <select data-rule-id="${rule.id}" data-field="actionMode" class="rule-input field-select">
+                  <option value="forbid" ${rule.actionMode === 'forbid' ? 'selected' : ''}>Ban</option>
+                  <option value="require" ${rule.actionMode === 'require' ? 'selected' : ''}>Require</option>
+                </select>
+                <select data-rule-id="${rule.id}" data-field="patternMode" class="rule-input field-select">
+                  <option value="abstract" ${rule.patternMode === 'abstract' ? 'selected' : ''}>Abstract (ABA, A*A)</option>
+                  <option value="delta" ${rule.patternMode === 'delta' ? 'selected' : ''}>Step Deltas (0, ±1)</option>
+                  <option value="literal" ${rule.patternMode === 'literal' ? 'selected' : ''}>Literal Corners (0, 1)</option>
+                </select>
+                ${rule.patternMode === 'abstract' ? `
+                  <label class="check-label" style="margin-left: auto;">
+                    <input type="checkbox" ${rule.distinctVars ? 'checked' : ''} data-rule-id="${rule.id}" data-field="distinctVars" class="rule-input" />
+                    <span class="muted">A ≠ B</span>
+                  </label>` : ''}
+              </div>
+              <input type="text" value="${escapeHtml(rule.patternsText)}" data-rule-id="${rule.id}" data-field="patternsText" placeholder="e.g. ABA, A*A" class="rule-text-input field-input mono" />
+              <div class="muted">${hint}</div>
+              <div class="row-wrap gap-1">
+                ${chips.map(ch => `<button type="button" data-pat-chip="${rule.id}|${escapeHtml(ch)}" class="chip-btn mono">${escapeHtml(ch)}</button>`).join('')}
+              </div>
+            </div>
+          `;
+        } else if (rule.type === 'matrix') {
+          const gridN = Math.min(N, 12);
+          let rowsHtml = `<div class="matrix-grid" style="grid-template-columns: 24px repeat(${gridN}, 28px);">`;
+          rowsHtml += `<div class="matrix-hdr mono">→</div>`;
+          for (let j = 0; j < gridN; j++) {
+            rowsHtml += `<div class="matrix-hdr mono">${j}</div>`;
+          }
+          for (let i = 0; i < gridN; i++) {
+            rowsHtml += `<div class="matrix-hdr mono">${i}</div>`;
+            for (let j = 0; j < gridN; j++) {
+              const isBlocked = !!rule.blocked[`${i},${j}`];
+              rowsHtml += `<button type="button" data-mat-cell="${rule.id}:${i}:${j}" title="From ${i} to ${j}: ${isBlocked ? 'Blocked' : 'Allowed'}" class="matrix-cell" style="${isBlocked
+                ? 'background:var(--background);color:var(--error);opacity:0.65;'
+                : 'background:var(--primary);color:var(--primary-foreground);'}">${isBlocked ? '×' : '✓'}</button>`;
+            }
+          }
+          rowsHtml += `</div>`;
+          bodyHtml = `
+            <div class="stack-sm text-xs">
+              <div class="row-between">
+                <span class="muted">Row = previous, Col = next</span>
+                <div class="row-wrap gap-1">
+                  <button type="button" data-mat-op="${rule.id}:all" class="chip-btn">Allow All</button>
+                  <button type="button" data-mat-op="${rule.id}:noself" class="chip-btn">No Self</button>
+                  <button type="button" data-mat-op="${rule.id}:noadj" class="chip-btn">No Adj</button>
+                  <button type="button" data-mat-op="${rule.id}:invert" class="chip-btn">Invert</button>
+                </div>
+              </div>
+              <div class="matrix-scroll">${rowsHtml}</div>
+              ${N > 12 ? `<div class="muted">Showing first 12×12 corners.</div>` : ''}
+            </div>
+          `;
+        } else if (rule.type === 'custom') {
+          const examples = [
+            { label: 'No 2 in 3', code: 'count(c, 2) === 0' },
+            { label: 'No repeat', code: 'c !== h[0]' },
+            { label: 'No CCW (-1)', code: 'd(c, h[0]) !== N - 1' },
+            { label: '2 same → no ±1', code: '!(dist(h[0], h[1]) === 0 && dist(c, h[0]) === 1)' },
+            { label: 'No same delta 2×', code: 'h.length < 2 || d(c, h[0]) !== d(h[0], h[1])' },
+            { label: '≥3 distinct in 4', code: 'h.length < 3 || distinct(4) >= 3' },
+          ];
+          bodyHtml = `
+            <div class="stack-sm text-xs">
+              <textarea rows="2" data-rule-id="${rule.id}" data-field="code" class="rule-text-input field-textarea mono" spellcheck="false">${escapeHtml(rule.code)}</textarea>
+              <div class="muted">
+                Return <code>true</code> to allow corner <code>c</code>. Helpers: <code>c, h, N, step, d(a,b), dist(a,b), count(v,w), distinct(w), runLen()</code>
+              </div>
+              <div class="row-wrap gap-1">
+                ${examples.map(ex => `<button type="button" data-js-chip="${rule.id}|${escapeHtml(ex.code)}" class="chip-btn">${ex.label}</button>`).join('')}
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="rule-card ${err ? 'rule-card-error' : ''} ${rule.enabled ? '' : 'rule-card-disabled'}">
+            <div class="row-between">
+              <label class="row gap-2 min-w-0" style="cursor: pointer;">
+                <input type="checkbox" ${rule.enabled ? 'checked' : ''} data-toggle-rule="${rule.id}" class="shrink-0" />
+                <span class="rule-summary text-xs bold truncate">${escapeHtml(summary)}</span>
+              </label>
+              <button type="button" data-delete-rule="${rule.id}" title="Remove rule" class="btn-del">✕</button>
+            </div>
+            ${err ? `<div class="rule-err mono">${escapeHtml(err)}</div>` : ''}
+            ${bodyHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCornersUI() {
+      document.getElementById('input-n').value = state.baseN;
+      document.getElementById('readout-n').textContent = state.baseN;
+      document.getElementById('input-rot').value = state.rotationDeg;
+      document.getElementById('readout-rot').textContent = `${state.rotationDeg}°`;
+      document.getElementById('chk-center').checked = state.includeCenter;
+      document.getElementById('chk-midpoints').checked = state.includeMidpoints;
+      document.getElementById('input-r').value = Math.min(1.2, state.r);
+      document.getElementById('input-r-num').value = state.r.toFixed(3);
+      document.getElementById('input-twist').value = state.twistDeg;
+      document.getElementById('readout-twist').textContent = `${state.twistDeg}°`;
+
+      document.querySelectorAll('.n-quick').forEach(btn => {
+        btn.dataset.selected = Number(btn.dataset.setN) === state.baseN ? 'true' : 'false';
+      });
+
+      const list = document.getElementById('corners-list');
+      const { isLight } = themeInfo;
+      list.innerHTML = state.corners.map((c, idx) => {
+        const col = rgbCss(cornerRgb(idx, isLight));
+        return `
+          <div class="corner-row">
+            <span class="corner-badge mono" style="background:${col};color:${isLight ? '#fff' : '#090b10'}">${idx}</span>
+            <div class="row gap-15 flex-1 min-w-0">
+              <span class="muted shrink-0">Wt</span>
+              <input type="range" min="0" max="3" step="0.1" value="${c.weight}" data-corner-weight="${idx}" class="flex-1" style="min-width: 50px;" />
+              <span class="mono" style="width: 26px; text-align: right;">${c.weight.toFixed(1)}</span>
+            </div>
+            <div class="row gap-1 shrink-0">
+              <span class="muted">r</span>
+              <input type="number" min="0.05" max="1.5" step="0.01" placeholder="${state.r.toFixed(2)}" value="${c.customR !== null ? c.customR : ''}" data-corner-r="${idx}" class="field-num mono" style="width: 56px; text-align: right;" title="Leave blank to use global jump ratio" />
+            </div>
+            ${state.corners.length > 2 ? `<button type="button" data-remove-corner="${idx}" title="Remove corner" class="btn-del">✕</button>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderStyleUI() {
+      document.querySelectorAll('.color-mode-btn').forEach(btn => {
+        btn.dataset.selected = btn.dataset.colorMode === state.colorMode ? 'true' : 'false';
+      });
+      document.getElementById('heatmap-palette-wrap').classList.toggle('hidden', state.colorMode !== 'density');
+      document.querySelectorAll('.heatmap-btn').forEach(btn => {
+        btn.dataset.selected = btn.dataset.heatmap === state.heatmap ? 'true' : 'false';
+      });
+      document.querySelectorAll('.cap-btn').forEach(btn => {
+        btn.dataset.selected = Number(btn.dataset.cap) === state.pointCap ? 'true' : 'false';
+      });
+      document.getElementById('input-exposure').value = state.exposure;
+      document.getElementById('readout-exposure').textContent = state.exposure.toFixed(2);
+      document.getElementById('chk-show-poly').checked = state.showPoly;
+      document.getElementById('chk-show-labels').checked = state.showLabels;
+      document.getElementById('chk-show-trail').checked = state.showTrail;
+    }
+
+    function renderSpeedUI() {
+      const pps = pointsPerSecondFromSlider(state.speedSlider);
+      document.getElementById('speed-slider').value = state.speedSlider;
+      document.getElementById('speed-readout').textContent = `${formatNumber(pps)}/s`;
+      document.querySelectorAll('.speed-pill').forEach(btn => {
+        btn.dataset.selected = btn.dataset.speedMode === state.speedMode ? 'true' : 'false';
+      });
+    }
+
+    function renderPresetsUI() {
+      const select = document.getElementById('quick-preset');
+      const customOpt = state.activePresetId === 'custom'
+        ? `<option value="custom" selected>Custom (from link)</option>`
+        : '';
+      select.innerHTML = customOpt + PRESETS.map(p => `<option value="${p.id}" ${p.id === state.activePresetId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
+
+      const grid = document.getElementById('presets-grid');
+      grid.innerHTML = PRESETS.map(p => `
+        <button type="button" data-load-preset="${p.id}" data-active="${p.id === state.activePresetId}" class="preset-card">
+          <div class="text-xs bold">${escapeHtml(p.name)}</div>
+          <div class="text-xs muted">${escapeHtml(p.summary)}</div>
+        </button>
+      `).join('');
+    }
+
+    function applyRulesChange() {
+      recompileRules();
+      resetSimulation();
+      renderRulesUI();
+    }
+
+    function loadPreset(presetId) {
+      const p = PRESETS.find(x => x.id === presetId);
+      if (!p) return;
+      state.activePresetId = p.id;
+      state.baseN = p.n;
+      state.rotationDeg = p.rot;
+      state.r = p.r;
+      state.twistDeg = p.twist;
+      state.includeCenter = p.center;
+      state.includeMidpoints = p.midpoints;
+      state.corners = [];
+      state.cornersCustomized = false;
+      state.zoom = 1.0;
+      state.panX = 0;
+      state.panY = 0;
+      buildRegularCorners();
+      state.rules = p.rules();
+      state.combineMode = 'AND';
+      recompileRules();
+      resetSimulation();
+      renderRulesUI();
+      renderCornersUI();
+      renderPresetsUI();
+    }
+
+    // =========================================================================
+    // 11. EVENT LISTENERS
+    // =========================================================================
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.dataset.active = b.dataset.tab === target ? 'true' : 'false');
+        ['rules', 'corners', 'style', 'presets'].forEach(t => {
+          document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== target);
+        });
+      });
+    });
+
+    document.getElementById('quick-preset').addEventListener('change', (e) => {
+      if (e.target.value !== 'custom') loadPreset(e.target.value);
+    });
+
+    document.getElementById('btn-play').addEventListener('click', () => {
+      state.running = !state.running;
+      document.getElementById('btn-play').textContent = state.running ? 'Pause' : 'Play';
+    });
+
+    document.getElementById('btn-step').addEventListener('click', () => {
+      state.running = false;
+      document.getElementById('btn-play').textContent = 'Play';
+      stepPoints(1, true);
+      updateSequenceTape();
+      updateStatsUI();
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      resetSimulation();
+    });
+
+    document.getElementById('btn-reseed').addEventListener('click', () => {
+      state.deadlocked = false;
+      state.history = [];
+      state.trail = [];
+      updateDeadlockUI();
+      updateSequenceTape();
+    });
+
+    document.getElementById('btn-share').addEventListener('click', async () => {
+      const encoded = encodeShareState();
+      const hash = `#s=${encoded}`;
+      try {
+        history.replaceState(null, '', hash);
+      } catch (e) {
+        window.location.hash = hash;
+      }
+      const shareUrl = window.location.href;
+      const btn = document.getElementById('btn-share');
+      let copied = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          copied = true;
+        } catch (e) {}
+      }
+      if (!copied) {
+        const tmp = document.createElement('textarea');
+        tmp.value = shareUrl;
+        tmp.style.position = 'fixed';
+        tmp.style.opacity = '0';
+        document.body.appendChild(tmp);
+        tmp.select();
+        try { copied = document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(tmp);
+      }
+      btn.textContent = copied ? 'Copied!' : 'URL Updated';
+      setTimeout(() => { btn.textContent = 'Share Link'; }, 1800);
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      drawFrame();
+      const a = document.createElement('a');
+      a.download = `fractal-lab-${state.activePresetId || 'custom'}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    });
+
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      const isLight = document.documentElement.classList.toggle('light');
+      try { localStorage.setItem('fractal-lab-theme', isLight ? 'light' : 'dark'); } catch (e) {}
+      updateThemeButton();
+      themeInfo = getThemeInfo();
+      bufferDirty = true;
+      updateSequenceTape();
+      renderCornersUI();
+      drawFrame();
+    });
+
+    // Speed controls
+    document.querySelectorAll('.speed-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.speedMode;
+        state.speedMode = mode;
+        if (mode === 'watch') state.speedSlider = 12;
+        else if (mode === 'grow') state.speedSlider = 62;
+        else state.speedSlider = 88;
+        renderSpeedUI();
+      });
+    });
+
+    document.getElementById('speed-slider').addEventListener('input', (e) => {
+      state.speedSlider = Number(e.target.value);
+      const pps = pointsPerSecondFromSlider(state.speedSlider);
+      state.speedMode = pps <= 30 ? 'watch' : pps <= 25000 ? 'grow' : 'turbo';
+      renderSpeedUI();
+    });
+
+    // Zoom controls
+    function setZoom(newZoom) {
+      state.zoom = Math.max(0.4, Math.min(25, newZoom));
+      resetSimulation(true);
+    }
+    document.getElementById('btn-zoom-in').addEventListener('click', () => setZoom(state.zoom * 1.4));
+    document.getElementById('btn-zoom-out').addEventListener('click', () => setZoom(state.zoom / 1.4));
+    document.getElementById('btn-zoom-reset').addEventListener('click', () => {
+      state.zoom = 1.0;
+      state.panX = 0;
+      state.panY = 0;
+      resetSimulation(true);
+    });
+
+    // Canvas pointer/wheel interactions
+    function eventToBufferCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      return [
+        ((e.clientX - rect.left) / rect.width) * BUFFER_SIZE,
+        ((e.clientY - rect.top) / rect.height) * BUFFER_SIZE,
+      ];
+    }
+
+    function findCornerAt(bx, by) {
+      if (!state.showPoly) return -1;
+      for (let i = 0; i < state.corners.length; i++) {
+        const [cx, cy] = worldToBuffer(state.corners[i].x, state.corners[i].y);
+        const dx = bx - cx, dy = by - cy;
+        if (dx * dx + dy * dy <= 22 * 22) return i;
+      }
+      return -1;
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      const [bx, by] = eventToBufferCoords(e);
+      const hit = findCornerAt(bx, by);
+      if (hit >= 0) {
+        state.draggingCorner = hit;
+        canvas.style.cursor = 'grabbing';
+      } else {
+        state.panning = true;
+        state.panStartX = bx;
+        state.panStartY = by;
+        state.panOrigX = state.panX;
+        state.panOrigY = state.panY;
+        canvas.style.cursor = 'move';
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const [bx, by] = eventToBufferCoords(e);
+      if (state.draggingCorner >= 0) {
+        const [wx, wy] = bufferToWorld(bx, by);
+        state.corners[state.draggingCorner].x = wx;
+        state.corners[state.draggingCorner].y = wy;
+        state.cornersCustomized = true;
+        resetSimulation();
+        return;
+      }
+      if (state.panning) {
+        const scale = (BUFFER_SIZE * 0.5) * state.zoom;
+        state.panX = state.panOrigX - (bx - state.panStartX) / scale;
+        state.panY = state.panOrigY - (by - state.panStartY) / scale;
+        resetSimulation(true);
+        return;
+      }
+      const hit = findCornerAt(bx, by);
+      state.hoverCorner = hit;
+      canvas.style.cursor = hit >= 0 ? 'grab' : 'default';
+    });
+
+    canvas.addEventListener('pointerup', (e) => {
+      if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+      state.draggingCorner = -1;
+      state.panning = false;
+      canvas.style.cursor = state.hoverCorner >= 0 ? 'grab' : 'default';
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const [bx, by] = eventToBufferCoords(e);
+      const [wxBefore, wyBefore] = bufferToWorld(bx, by);
+      const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+      state.zoom = Math.max(0.4, Math.min(25, state.zoom * factor));
+      const [wxAfter, wyAfter] = bufferToWorld(bx, by);
+      state.panX += (wxBefore - wxAfter);
+      state.panY += (wyBefore - wyAfter);
+      resetSimulation(true);
+    }, { passive: false });
+
+    // Rule actions
+    document.querySelectorAll('[data-add-rule]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.rules.push(createRule(btn.dataset.addRule));
+        applyRulesChange();
+      });
+    });
+
+    document.getElementById('rule-combine-mode').addEventListener('change', (e) => {
+      state.combineMode = e.target.value;
+      applyRulesChange();
+    });
+
+    document.getElementById('btn-clear-rules').addEventListener('click', () => {
+      state.rules = [];
+      applyRulesChange();
+    });
+
+    const rulesListEl = document.getElementById('rules-list');
+    rulesListEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+
+      if (btn.dataset.deleteRule) {
+        const id = Number(btn.dataset.deleteRule);
+        state.rules = state.rules.filter(r => r.id !== id);
+        applyRulesChange();
+        return;
+      }
+      if (btn.dataset.winPreset) {
+        const [id, k, w] = btn.dataset.winPreset.split(':').map(Number);
+        const rule = state.rules.find(r => r.id === id);
+        if (rule) {
+          rule.forbidAtLeast = k;
+          rule.windowSize = w;
+          applyRulesChange();
+        }
+        return;
+      }
+      if (btn.dataset.offPreset) {
+        const sep = btn.dataset.offPreset.indexOf(':');
+        const id = Number(btn.dataset.offPreset.slice(0, sep));
+        const offs = btn.dataset.offPreset.slice(sep + 1).split(',').map(Number);
+        const rule = state.rules.find(r => r.id === id);
+        if (rule) {
+          rule.offsets = offs;
+          applyRulesChange();
+        }
+        return;
+      }
+      if (btn.dataset.toggleOffset) {
+        const [idStr, offStr] = btn.dataset.toggleOffset.split(':');
+        const rule = state.rules.find(r => r.id === Number(idStr));
+        const off = Number(offStr);
+        const N = state.corners.length;
+        if (rule) {
+          const targetMod = mod(off, N);
+          const had = rule.offsets.some(o => offsetAppliesToN(o, N) && mod(o, N) === targetMod);
+          if (had) {
+            rule.offsets = rule.offsets.filter(o => !(offsetAppliesToN(o, N) && mod(o, N) === targetMod));
+          } else {
+            rule.offsets.push(off);
+          }
+          applyRulesChange();
+        }
+        return;
+      }
+      if (btn.dataset.toggleCondCorner) {
+        const [idStr, cStr] = btn.dataset.toggleCondCorner.split(':');
+        const rule = state.rules.find(r => r.id === Number(idStr));
+        const ci = Number(cStr);
+        if (rule) {
+          rule.corners = rule.corners || [];
+          const idx = rule.corners.indexOf(ci);
+          if (idx >= 0) rule.corners.splice(idx, 1);
+          else rule.corners.push(ci);
+          applyRulesChange();
+        }
+        return;
+      }
+      if (btn.dataset.patChip) {
+        const sep = btn.dataset.patChip.indexOf('|');
+        const id = Number(btn.dataset.patChip.slice(0, sep));
+        const val = btn.dataset.patChip.slice(sep + 1);
+        const rule = state.rules.find(r => r.id === id);
+        if (rule) {
+          rule.patternsText = val;
+          applyRulesChange();
+        }
+        return;
+      }
+      if (btn.dataset.jsChip) {
+        const sep = btn.dataset.jsChip.indexOf('|');
+        const id = Number(btn.dataset.jsChip.slice(0, sep));
+        const val = btn.dataset.jsChip.slice(sep + 1);
+        const rule = state.rules.find(r => r.id === id);
+        if (rule) {
+          rule.code = val;
+          applyRulesChange();
+        }
+        return;
+      }
+      if (btn.dataset.matCell) {
+        const [id, i, j] = btn.dataset.matCell.split(':').map(Number);
+        const rule = state.rules.find(r => r.id === id);
+        if (rule) {
+          const key = `${i},${j}`;
+          rule.blocked[key] = !rule.blocked[key];
+          applyRulesChange();
+        }
+        return;
+      }
+      if (btn.dataset.matOp) {
+        const [idStr, op] = btn.dataset.matOp.split(':');
+        const rule = state.rules.find(r => r.id === Number(idStr));
+        const N = state.corners.length;
+        if (rule) {
+          if (op === 'all') {
+            rule.blocked = {};
+          } else if (op === 'noself') {
+            rule.blocked = {};
+            for (let i = 0; i < N; i++) rule.blocked[`${i},${i}`] = true;
+          } else if (op === 'noadj') {
+            rule.blocked = {};
+            for (let i = 0; i < N; i++) {
+              rule.blocked[`${i},${mod(i + 1, N)}`] = true;
+              rule.blocked[`${i},${mod(i - 1, N)}`] = true;
+            }
+          } else if (op === 'invert') {
+            const next = {};
+            for (let i = 0; i < N; i++) {
+              for (let j = 0; j < N; j++) {
+                const k = `${i},${j}`;
+                if (!rule.blocked[k]) next[k] = true;
+              }
+            }
+            rule.blocked = next;
+          }
+          applyRulesChange();
+        }
+        return;
+      }
+    });
+
+    rulesListEl.addEventListener('change', (e) => {
+      const el = e.target;
+      if (el.dataset.toggleRule) {
+        const rule = state.rules.find(r => r.id === Number(el.dataset.toggleRule));
+        if (rule) {
+          rule.enabled = el.checked;
+          applyRulesChange();
+        }
+        return;
+      }
+      if (el.classList.contains('rule-input')) {
+        const id = Number(el.dataset.ruleId);
+        const field = el.dataset.field;
+        const rule = state.rules.find(r => r.id === id);
+        if (!rule) return;
+        if (el.type === 'checkbox') {
+          rule[field] = el.checked;
+        } else if (el.type === 'number') {
+          rule[field] = Math.max(Number(el.min || 0), Number(el.value || 1));
+          if (rule.type === 'window' && rule.windowSize < rule.forbidAtLeast) {
+            rule.windowSize = rule.forbidAtLeast;
+          }
+        } else {
+          const val = el.value;
+          rule[field] = (field === 'condOffset' || field === 'condCorner') ? Number(val) : val;
+        }
+        applyRulesChange();
+      }
+    });
+
+    rulesListEl.addEventListener('input', (e) => {
+      const el = e.target;
+      if (!el.classList.contains('rule-text-input')) return;
+      const id = Number(el.dataset.ruleId);
+      const field = el.dataset.field;
+      const rule = state.rules.find(r => r.id === id);
+      if (!rule) return;
+      rule[field] = el.value;
+      recompileRules();
+      resetSimulation();
+      const card = el.closest('.rule-card');
+      const err = state.ruleErrors[rule.id];
+      if (card) {
+        const sumNode = card.querySelector('.rule-summary');
+        if (sumNode) sumNode.textContent = describeRule(rule, state.corners.length);
+        card.classList.toggle('rule-card-error', !!err);
+        let errNode = card.querySelector('.live-err');
+        if (err) {
+          if (!errNode) {
+            errNode = document.createElement('div');
+            errNode.className = 'live-err rule-err mono';
+            el.parentElement.insertBefore(errNode, el);
+          }
+          errNode.textContent = err;
+        } else if (errNode) {
+          errNode.remove();
+        }
+      }
+    });
+
+    // Corners tab controls
+    function rebuildGeometryAndRefresh() {
+      buildRegularCorners();
+      recompileRules();
+      resetSimulation();
+      renderCornersUI();
+      renderRulesUI();
+    }
+
+    document.getElementById('input-n').addEventListener('input', (e) => {
+      state.baseN = Number(e.target.value);
+      state.rotationDeg = state.baseN === 4 ? -135 : -90;
+      state.corners = [];
+      rebuildGeometryAndRefresh();
+    });
+
+    document.querySelectorAll('.n-quick').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.baseN = Number(btn.dataset.setN);
+        state.rotationDeg = state.baseN === 4 ? -135 : -90;
+        state.corners = [];
+        rebuildGeometryAndRefresh();
+      });
+    });
+
+    document.getElementById('input-rot').addEventListener('input', (e) => {
+      state.rotationDeg = Number(e.target.value);
+      rebuildGeometryAndRefresh();
+    });
+
+    document.getElementById('chk-center').addEventListener('change', (e) => {
+      state.includeCenter = e.target.checked;
+      state.corners = [];
+      rebuildGeometryAndRefresh();
+    });
+
+    document.getElementById('chk-midpoints').addEventListener('change', (e) => {
+      state.includeMidpoints = e.target.checked;
+      state.corners = [];
+      rebuildGeometryAndRefresh();
+    });
+
+    document.getElementById('btn-reset-poly').addEventListener('click', () => {
+      state.corners = [];
+      rebuildGeometryAndRefresh();
+    });
+
+    document.getElementById('btn-add-corner').addEventListener('click', () => {
+      if (state.corners.length >= 32) return;
+      const angle = Math.random() * Math.PI * 2;
+      state.corners.push({
+        x: Math.cos(angle) * 0.45,
+        y: Math.sin(angle) * 0.45,
+        weight: 1.0,
+        customR: null,
+        kind: 'custom',
+      });
+      state.cornersCustomized = true;
+      recompileRules();
+      resetSimulation();
+      renderCornersUI();
+      renderRulesUI();
+    });
+
+    document.getElementById('btn-reset-weights').addEventListener('click', () => {
+      for (const c of state.corners) {
+        c.weight = 1.0;
+        c.customR = null;
+      }
+      resetSimulation();
+      renderCornersUI();
+    });
+
+    function setJumpRatio(val) {
+      state.r = Math.max(0.05, Math.min(1.5, val));
+      document.getElementById('input-r').value = Math.min(1.2, state.r);
+      document.getElementById('input-r-num').value = state.r.toFixed(3);
+      resetSimulation();
+    }
+
+    document.getElementById('input-r').addEventListener('input', (e) => setJumpRatio(Number(e.target.value)));
+    document.getElementById('input-r-num').addEventListener('change', (e) => setJumpRatio(Number(e.target.value)));
+    document.querySelectorAll('[data-set-r]').forEach(btn => {
+      btn.addEventListener('click', () => setJumpRatio(Number(btn.dataset.setR)));
+    });
+    document.getElementById('btn-optimal-r').addEventListener('click', () => {
+      setJumpRatio(optimalFlakeRatio(state.baseN));
+    });
+
+    document.getElementById('input-twist').addEventListener('input', (e) => {
+      state.twistDeg = Number(e.target.value);
+      document.getElementById('readout-twist').textContent = `${state.twistDeg}°`;
+      resetSimulation();
+    });
+    document.getElementById('btn-twist-zero').addEventListener('click', () => {
+      state.twistDeg = 0;
+      document.getElementById('input-twist').value = 0;
+      document.getElementById('readout-twist').textContent = '0°';
+      resetSimulation();
+    });
+
+    const cornersListEl = document.getElementById('corners-list');
+    cornersListEl.addEventListener('input', (e) => {
+      const el = e.target;
+      if (el.dataset.cornerWeight !== undefined) {
+        const idx = Number(el.dataset.cornerWeight);
+        state.corners[idx].weight = Number(el.value);
+        el.nextElementSibling.textContent = state.corners[idx].weight.toFixed(1);
+        resetSimulation();
+      }
+    });
+    cornersListEl.addEventListener('change', (e) => {
+      const el = e.target;
+      if (el.dataset.cornerR !== undefined) {
+        const idx = Number(el.dataset.cornerR);
+        const raw = el.value.trim();
+        state.corners[idx].customR = raw === '' ? null : Math.max(0.05, Math.min(1.5, Number(raw)));
+        resetSimulation();
+      }
+    });
+    cornersListEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-remove-corner]');
+      if (!btn || state.corners.length <= 2) return;
+      const idx = Number(btn.dataset.removeCorner);
+      state.corners.splice(idx, 1);
+      state.cornersCustomized = true;
+      recompileRules();
+      resetSimulation();
+      renderCornersUI();
+      renderRulesUI();
+    });
+
+    // Style tab controls
+    document.querySelectorAll('.color-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const prev = state.colorMode;
+        state.colorMode = btn.dataset.colorMode;
+        renderStyleUI();
+        if (state.colorMode === 'density' || prev === 'density') {
+          bufferDirty = true;
+          if (state.colorMode !== 'density') resetSimulation();
+        } else {
+          resetSimulation();
+        }
+      });
+    });
+
+    document.querySelectorAll('.heatmap-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.heatmap = btn.dataset.heatmap;
+        renderStyleUI();
+        bufferDirty = true;
+      });
+    });
+
+    document.getElementById('input-exposure').addEventListener('input', (e) => {
+      state.exposure = Number(e.target.value);
+      document.getElementById('readout-exposure').textContent = state.exposure.toFixed(2);
+      bufferDirty = true;
+    });
+
+    document.querySelectorAll('.cap-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.pointCap = Number(btn.dataset.cap);
+        renderStyleUI();
+      });
+    });
+
+    document.getElementById('chk-show-poly').addEventListener('change', (e) => { state.showPoly = e.target.checked; });
+    document.getElementById('chk-show-labels').addEventListener('change', (e) => { state.showLabels = e.target.checked; });
+    document.getElementById('chk-show-trail').addEventListener('change', (e) => { state.showTrail = e.target.checked; });
+
+    document.getElementById('presets-grid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-load-preset]');
+      if (!btn) return;
+      loadPreset(btn.dataset.loadPreset);
+    });
+
+    window.addEventListener('hashchange', () => {
+      decodeShareHash(window.location.hash);
+    });
+
+    // =========================================================================
+    // 12. BOOTSTRAP
+    // =========================================================================
+    renderSpeedUI();
+    renderStyleUI();
+    if (!decodeShareHash(window.location.hash)) {
+      loadPreset('square-no-repeat');
+    }
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>
